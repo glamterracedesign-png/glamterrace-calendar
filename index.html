@@ -38,31 +38,36 @@
       position: sticky;
       top: 0;
       z-index: 30;
-      padding: 10px 14px;
+      padding: 10px 12px;
     }
     .header-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       max-width: 1100px;
       margin: 0 auto;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-weight: 700;
-      font-size: 16px;
+      font-size: 14px;
       color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .sync-badge {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
       background: #dcfce7;
       color: #166534;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .sync-badge.offline { background: #fee2e2; color: #991b1b; }
 
@@ -70,17 +75,19 @@
       display: flex;
       background: #f3f4f6;
       border-radius: 999px;
-      padding: 3px;
-      font-size: 12px;
+      padding: 2px;
+      font-size: 11px;
+      flex-shrink: 0;
     }
     .mode-btn {
       border: none;
       background: transparent;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
+      white-space: nowrap;
     }
     .mode-btn.active {
       background: var(--surface);
@@ -105,13 +112,14 @@
     .month-nav {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .month-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
-      min-width: 110px;
+      min-width: 104px;
       text-align: center;
+      white-space: nowrap;
     }
     .btn {
       border: 1px solid var(--border);
@@ -162,6 +170,7 @@
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
+      white-space: nowrap;
     }
     .view-tab.active {
       background: var(--surface);
@@ -198,7 +207,7 @@
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-    /* カレンダー */
+    /* カレンダー（7列均等幅を強制） */
     .cal-wrap {
       background: var(--surface);
       border-radius: var(--radius);
@@ -208,7 +217,7 @@
     }
     .cal-weekdays {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       background: #f9fafb;
       border-bottom: 1px solid var(--border);
       text-align: center;
@@ -220,9 +229,11 @@
     .cal-weekdays div:last-child { color: #2563eb; }
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
     .cal-cell {
+      min-width: 0;
+      overflow: hidden;
       min-height: 92px;
       border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
@@ -246,9 +257,11 @@
     }
     .cal-cell.today .day-num { background: var(--primary); color: #fff; }
     .event-pill {
+      display: block;
+      width: 100%;
       font-size: 11px;
-      padding: 2px 5px;
-      border-radius: 5px;
+      padding: 2px 4px;
+      border-radius: 4px;
       margin-bottom: 3px;
       color: #fff;
       font-weight: 600;
@@ -527,7 +540,7 @@
 <header>
   <div class="header-top">
     <div class="brand">
-      <span>glamterrace-calendar</span>
+      <span>glamterrace</span>
       <span id="syncStatus" class="sync-badge">同期接続中...</span>
     </div>
     <div class="mode-switch">
@@ -884,7 +897,7 @@
     const q = query(collection(db, "events"), orderBy("startDate", "asc"));
     onSnapshot(q, (snapshot) => {
       state.events = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-      el("syncStatus").textContent = "リアルタイム同期中";
+      el("syncStatus").textContent = "同期中";
       el("syncStatus").classList.remove("offline");
       render();
       if (state.activeEventId && el("detailModal").classList.contains("open")) {
