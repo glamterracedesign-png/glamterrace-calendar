@@ -351,6 +351,77 @@
     }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+    /* 複数選択プルダウン（職人区分） */
+    .multi-select {
+      position: relative;
+      width: 100%;
+    }
+    .multi-select-toggle {
+      width: 100%;
+      padding: 9px 32px 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 14px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      position: relative;
+      min-height: 40px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .multi-select-toggle::after {
+      content: "▼";
+      font-size: 10px;
+      color: var(--muted);
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .multi-select-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      z-index: 50;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 6px;
+      display: none;
+    }
+    .multi-select-menu.open { display: block; }
+    .multi-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      margin: 0;
+    }
+    .multi-option:hover,
+    .multi-option:active {
+      background: #f0fdfa;
+    }
+    .multi-option input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .free-text-wrap {
+      margin-top: 8px;
+    }
+
     /* 日報・写真エリア */
     .report-section {
       margin-top: 16px;
@@ -458,7 +529,7 @@
       <input type="hidden" id="evId" />
       <div class="form-group">
         <label>現場名・作業タイトル *</label>
-        <input id="evTitle" class="form-control" required placeholder="例：パウズエリア 左官造形工事" />
+        <input id="evTitle" class="form-control" required placeholder="例：ちゅら 植栽工事" />
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -472,7 +543,7 @@
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>区分（エリア・工種）</label>
+          <label>工事区分</label>
           <select id="evCategory" class="form-control"></select>
         </div>
         <div class="form-group">
@@ -481,8 +552,14 @@
         </div>
       </div>
       <div class="form-group">
-        <label>担当職人・チーム</label>
-        <input id="evTeam" class="form-control" placeholder="例：三ツ星左官 / たくまチーム" />
+        <label>担当職人・チーム（複数選択可）</label>
+        <div class="multi-select" id="workerMultiSelect">
+          <button type="button" id="workerSelectToggle" class="multi-select-toggle">選択してください</button>
+          <div id="workerSelectMenu" class="multi-select-menu"></div>
+        </div>
+        <div id="workerFreeTextWrap" class="free-text-wrap hidden">
+          <input id="evTeamFree" class="form-control" placeholder="自由入力（例：応援チーム、〇〇工業）" />
+        </div>
       </div>
       <div class="form-group">
         <label>集合時間・場所・作業メモ</label>
@@ -515,7 +592,7 @@
       <div style="font-weight:700; font-size:14px; margin-bottom:8px;">📸 現場写真・日報コメント</div>
       <form id="reportForm">
         <div class="form-group">
-          <input id="repAuthor" class="form-control" placeholder="投稿者名（例：佐藤・三ツ星左官）" required />
+          <input id="repAuthor" class="form-control" placeholder="投稿者名（例：山口・佐々木）" required />
         </div>
         <div class="form-group">
           <textarea id="repComment" rows="2" class="form-control" placeholder="今日の進捗・気づいた点・明日の引継ぎなど"></textarea>
@@ -565,15 +642,27 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  // 区分設定
+  // 工事区分設定（順番変更済み）
   const CATEGORIES = [
-    { id: "paws", name: "パウズエリア", color: "#0f766e" },
-    { id: "chura", name: "ちゅらエリア", color: "#0284c7" },
-    { id: "ruins", name: "ルインズエリア", color: "#7c3aed" },
-    { id: "infra", name: "共通インフラ・設備", color: "#d97706" },
-    { id: "exterior", name: "一般外構・植栽", color: "#16a34a" },
-    { id: "meeting", name: "打合せ・発注", color: "#db2777" }
+    { id: "chura", name: "ちゅら", color: "#0284c7" },
+    { id: "paws", name: "パウズ", color: "#0f766e" },
+    { id: "ruins", name: "ルインズ", color: "#7c3aed" },
+    { id: "exterior", name: "一般外構", color: "#16a34a" }
   ];
+
+  // 職人区分プルダウン選択肢
+  const WORKER_OPTIONS = [
+    "山口",
+    "佐々木",
+    "滝本",
+    "藤井",
+    "小山さん",
+    "サイヨウ設備さん",
+    "釘虎さん",
+    "フタミさん",
+    "自由テキスト"
+  ];
+  const FIXED_WORKERS = WORKER_OPTIONS.filter((w) => w !== "自由テキスト");
 
   let state = {
     mode: "admin",
@@ -594,6 +683,83 @@
   };
   const catOf = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
   const esc = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  // 職人複数選択プルダウン初期化
+  function initWorkerMultiSelect() {
+    const menu = el("workerSelectMenu");
+    menu.innerHTML = WORKER_OPTIONS.map((name) => `
+      <label class="multi-option">
+        <input type="checkbox" value="${esc(name)}" />
+        <span>${esc(name)}</span>
+      </label>
+    `).join("");
+
+    menu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.onchange = updateWorkerSelectionUI;
+    });
+
+    el("workerSelectToggle").onclick = (e) => {
+      e.stopPropagation();
+      menu.classList.toggle("open");
+    };
+
+    el("evTeamFree").oninput = updateWorkerSelectionUI;
+
+    document.addEventListener("click", (e) => {
+      if (!el("workerMultiSelect").contains(e.target)) {
+        menu.classList.remove("open");
+      }
+    });
+  }
+
+  function getSelectedWorkerCheckboxes() {
+    return Array.from(el("workerSelectMenu").querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+  }
+
+  function updateWorkerSelectionUI() {
+    const selected = getSelectedWorkerCheckboxes();
+    const hasFree = selected.includes("自由テキスト");
+    el("workerFreeTextWrap").classList.toggle("hidden", !hasFree);
+
+    const freeVal = el("evTeamFree").value.trim();
+    const labels = selected.filter((w) => w !== "自由テキスト");
+    if (hasFree && freeVal) labels.push(freeVal);
+    else if (hasFree) labels.push("自由テキスト");
+
+    el("workerSelectToggle").textContent = labels.length ? labels.join(" / ") : "選択してください";
+  }
+
+  function setWorkerSelectionFromTeam(teamStr = "") {
+    const tokens = teamStr
+      ? teamStr.split(/\s*[\/／,、]\s*/).map((s) => s.trim()).filter(Boolean)
+      : [];
+    const matched = [];
+    const freeParts = [];
+    tokens.forEach((t) => {
+      if (FIXED_WORKERS.includes(t)) matched.push(t);
+      else freeParts.push(t);
+    });
+
+    el("workerSelectMenu").querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      if (cb.value === "自由テキスト") {
+        cb.checked = freeParts.length > 0;
+      } else {
+        cb.checked = matched.includes(cb.value);
+      }
+    });
+    el("evTeamFree").value = freeParts.join(" / ");
+    updateWorkerSelectionUI();
+  }
+
+  function buildTeamString() {
+    const selected = getSelectedWorkerCheckboxes();
+    const parts = selected.filter((w) => w !== "自由テキスト");
+    if (selected.includes("自由テキスト")) {
+      const freeVal = el("evTeamFree").value.trim();
+      if (freeVal) parts.push(freeVal);
+    }
+    return parts.join(" / ");
+  }
 
   // 画像リサイズ・JPEG圧縮（Firestore 1MB上限対策・Storage不要）
   function compressImage(file, maxSide = 960, quality = 0.65) {
@@ -764,10 +930,11 @@
     el("evTitle").value = ev?.title || "";
     el("evStart").value = ev?.startDate || presetDate;
     el("evEnd").value = ev?.endDate || presetDate;
-    el("evCategory").value = ev?.category || "paws";
+    el("evCategory").value = ev?.category || "chura";
     el("evManDays").value = ev?.manDays ?? "";
-    el("evTeam").value = ev?.team || "";
     el("evNote").value = ev?.note || "";
+    el("workerSelectMenu").classList.remove("open");
+    setWorkerSelectionFromTeam(ev?.team || "");
     el("deleteEvBtn").classList.toggle("hidden", !ev);
     el("eventModal").classList.add("open");
   }
@@ -781,7 +948,7 @@
       endDate: el("evEnd").value,
       category: el("evCategory").value,
       manDays: el("evManDays").value ? Number(el("evManDays").value) : null,
-      team: el("evTeam").value.trim(),
+      team: buildTeamString(),
       note: el("evNote").value.trim(),
       updatedAt: serverTimestamp()
     };
@@ -933,6 +1100,7 @@
   el("lightbox").onclick = () => el("lightbox").classList.remove("open");
 
   initCategories();
+  initWorkerMultiSelect();
   subscribeEvents();
 </script>
 </body>
