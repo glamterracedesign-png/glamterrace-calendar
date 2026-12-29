@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>glamterrace-calendar | 現場共有カレンダー</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --danger: #dc2626;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+
+    /* ヘッダー */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 10px 14px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--primary);
+    }
+    .sync-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .sync-badge.offline { background: #fee2e2; color: #991b1b; }
+
+    .mode-switch {
+      display: flex;
+      background: #f3f4f6;
+      border-radius: 999px;
+      padding: 3px;
+      font-size: 12px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ツールバー */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .month-title {
+      font-size: 18px;
+      font-weight: 700;
+      min-width: 110px;
+      text-align: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+
+    .view-tabs {
+      display: flex;
+      gap: 4px;
+      background: #e5e7eb;
+      padding: 3px;
+      border-radius: 8px;
+    }
+    .view-tab {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .view-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    /* フィルター */
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: #115e59;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* カレンダー */
+    .cal-wrap {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 0;
+    }
+    .cal-weekdays div:first-child { color: #dc2626; }
+    .cal-weekdays div:last-child { color: #2563eb; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .cal-cell {
+      min-height: 92px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 4px;
+      cursor: pointer;
+      background: var(--surface);
+    }
+    .cal-cell:nth-child(7n) { border-right: none; }
+    .cal-cell.other-month { background: #f9fafb; opacity: 0.55; }
+    .cal-cell.today { background: #f0fdfa; }
+    .day-num {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      display: inline-flex;
+      width: 22px;
+      height: 22px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    .cal-cell.today .day-num { background: var(--primary); color: #fff; }
+    .event-pill {
+      font-size: 11px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      margin-bottom: 3px;
+      color: #fff;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    /* リスト表示 */
+    .list-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .list-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .list-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f3f4f6;
+      color: var(--text);
+      margin-right: 4px;
+      margin-top: 4px;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.35);
+      cursor: pointer;
+      z-index: 40;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .close-btn {
+      border: none;
+      background: #f3f4f6;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #374151;
+    }
+    .form-control {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* 日報・写真エリア */
+    .report-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .report-card {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .report-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .report-img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 6px;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
+    }
+
+    /* ライトボックス */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 92vh; border-radius: 6px; }
+
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 14px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .cal-cell { min-height: 70px; padding: 2px; }
+      .event-pill { font-size: 10px; padding: 1px 3px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <span>glamterrace-calendar</span>
+      <span id="syncStatus" class="sync-badge">同期接続中...</span>
+    </div>
+    <div class="mode-switch">
+      <button id="modeAdminBtn" class="mode-btn active" type="button">管理者</button>
+      <button id="modeWorkerBtn" class="mode-btn" type="button">職人</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <div class="month-nav">
+      <button id="prevMonthBtn" class="btn btn-sm" type="button">◀</button>
+      <div id="monthTitle" class="month-title"></div>
+      <button id="nextMonthBtn" class="btn btn-sm" type="button">▶</button>
+      <button id="todayBtn" class="btn btn-sm" type="button">今日</button>
+    </div>
+    <div class="view-tabs">
+      <button id="tabCalBtn" class="view-tab active" type="button">月間</button>
+      <button id="tabListBtn" class="view-tab" type="button">リスト</button>
+    </div>
+  </div>
+
+  <div id="categoryFilters" class="filters"></div>
+
+  <div id="calendarView" class="cal-wrap">
+    <div class="cal-weekdays">
+      <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+    </div>
+    <div id="calGrid" class="cal-grid"></div>
+  </div>
+
+  <div id="listView" class="list-wrap hidden"></div>
+</div>
+
+<button id="fabAddBtn" class="fab" type="button">＋ 予定を追加</button>
+
+<!-- 予定追加・編集モーダル -->
+<div id="eventModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="eventModalTitle" class="modal-title">予定を追加</div>
+      <button class="close-btn" type="button" data-close="eventModal">×</button>
+    </div>
+    <form id="eventForm">
+      <input type="hidden" id="evId" />
+      <div class="form-group">
+        <label>現場名・作業タイトル *</label>
+        <input id="evTitle" class="form-control" required placeholder="例：パウズエリア 左官造形工事" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>開始日 *</label>
+          <input id="evStart" type="date" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label>終了日 *</label>
+          <input id="evEnd" type="date" class="form-control" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>区分（エリア・工種）</label>
+          <select id="evCategory" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label>人工（にんく）</label>
+          <input id="evManDays" type="number" step="0.5" min="0" class="form-control" placeholder="例：3" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>担当職人・チーム</label>
+        <input id="evTeam" class="form-control" placeholder="例：三ツ星左官 / たくまチーム" />
+      </div>
+      <div class="form-group">
+        <label>集合時間・場所・作業メモ</label>
+        <textarea id="evNote" rows="3" class="form-control" placeholder="集合8:00 / 材料搬入あり"></textarea>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+        <button id="deleteEvBtn" class="btn btn-danger hidden" type="button">削除</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button class="btn" type="button" data-close="eventModal">キャンセル</button>
+          <button class="btn btn-primary" type="submit">保存して全員に共有</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 詳細・写真日報モーダル -->
+<div id="detailModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="detailTitle" class="modal-title"></div>
+      <button class="close-btn" type="button" data-close="detailModal">×</button>
+    </div>
+    <div id="detailBody"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button id="editFromDetailBtn" class="btn btn-sm" type="button">予定を編集</button>
+    </div>
+
+    <div class="report-section">
+      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">📸 現場写真・日報コメント</div>
+      <form id="reportForm">
+        <div class="form-group">
+          <input id="repAuthor" class="form-control" placeholder="投稿者名（例：佐藤・三ツ星左官）" required />
+        </div>
+        <div class="form-group">
+          <textarea id="repComment" rows="2" class="form-control" placeholder="今日の進捗・気づいた点・明日の引継ぎなど"></textarea>
+        </div>
+        <div class="form-group">
+          <label>写真を選択（自動圧縮して無料枠で共有）</label>
+          <input id="repPhoto" type="file" accept="image/*" class="form-control" />
+        </div>
+        <button id="repSubmitBtn" class="btn btn-primary" type="submit" style="width:100%;">日報・写真を投稿</button>
+      </form>
+      <div id="reportsList" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 画像拡大ライトボックス -->
+<div id="lightbox" class="lightbox">
+  <img id="lightboxImg" src="" alt="拡大写真" />
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    addDoc,
+    setDoc,
+    deleteDoc,
+    doc,
+    onSnapshot,
+    query,
+    orderBy,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  // glamterrace-calendar Firebase設定
+  const firebaseConfig = {
+    apiKey: "AIzaSyC3zqsVwWkveeH6_zVODh-LHtbpeh1Ps6s",
+    authDomain: "glamterrace-calendar.firebaseapp.com",
+    projectId: "glamterrace-calendar",
+    storageBucket: "glamterrace-calendar.firebasestorage.app",
+    messagingSenderId: "1041335905627",
+    appId: "1:1041335905627:web:329236160f8f5ac482be7e",
+    measurementId: "G-GKC313ZGV0"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // 区分設定
+  const CATEGORIES = [
+    { id: "paws", name: "パウズエリア", color: "#0f766e" },
+    { id: "chura", name: "ちゅらエリア", color: "#0284c7" },
+    { id: "ruins", name: "ルインズエリア", color: "#7c3aed" },
+    { id: "infra", name: "共通インフラ・設備", color: "#d97706" },
+    { id: "exterior", name: "一般外構・植栽", color: "#16a34a" },
+    { id: "meeting", name: "打合せ・発注", color: "#db2777" }
+  ];
+
+  let state = {
+    mode: "admin",
+    view: "calendar",
+    currentDate: new Date(),
+    filterCategory: "all",
+    events: [],
+    activeEventId: null,
+    unsubscribeReports: null
+  };
+
+  const el = (id) => document.getElementById(id);
+  const fmtDate = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+  const catOf = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+  const esc = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  // 画像リサイズ・JPEG圧縮（Firestore 1MB上限対策・Storage不要）
+  function compressImage(file, maxSide = 960, quality = 0.65) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width >= height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", quality);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 区分セレクト・フィルター初期化
+  function initCategories() {
+    el("evCategory").innerHTML = CATEGORIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+    renderFilters();
+  }
+
+  function renderFilters() {
+    const wrap = el("categoryFilters");
+    wrap.innerHTML = [
+      `<button class="chip ${state.filterCategory === "all" ? "active" : ""}" data-cat="all">すべて</button>`,
+      ...CATEGORIES.map((c) => `
+        <button class="chip ${state.filterCategory === c.id ? "active" : ""}" data-cat="${c.id}">
+          <span class="dot" style="background:${c.color}"></span>${c.name}
+        </button>
+      `)
+    ].join("");
+    wrap.querySelectorAll(".chip").forEach((btn) => {
+      btn.onclick = () => {
+        state.filterCategory = btn.dataset.cat;
+        renderFilters();
+        render();
+      };
+    });
+  }
+
+  // Firestoreリアルタイム購読
+  function subscribeEvents() {
+    const q = query(collection(db, "events"), orderBy("startDate", "asc"));
+    onSnapshot(q, (snapshot) => {
+      state.events = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      el("syncStatus").textContent = "リアルタイム同期中";
+      el("syncStatus").classList.remove("offline");
+      render();
+    }, (err) => {
+      console.error(err);
+      el("syncStatus").textContent = "接続エラー";
+      el("syncStatus").classList.add("offline");
+    });
+  }
+
+  function filteredEvents() {
+    return state.events.filter((ev) => state.filterCategory === "all" || ev.category === state.filterCategory);
+  }
+
+  function render() {
+    const y = state.currentDate.getFullYear();
+    const m = state.currentDate.getMonth();
+    el("monthTitle").textContent = `${y}年 ${m + 1}月`;
+    el("fabAddBtn").classList.toggle("hidden", state.mode !== "admin");
+    el("editFromDetailBtn").classList.toggle("hidden", state.mode !== "admin");
+
+    if (state.view === "calendar") {
+      el("calendarView").classList.remove("hidden");
+      el("listView").classList.add("hidden");
+      renderCalendar(y, m);
+    } else {
+      el("calendarView").classList.add("hidden");
+      el("listView").classList.remove("hidden");
+      renderList();
+    }
+  }
+
+  function renderCalendar(year, month) {
+    const grid = el("calGrid");
+    const first = new Date(year, month, 1);
+    const start = new Date(first);
+    start.setDate(1 - first.getDay());
+    const todayStr = fmtDate(new Date());
+    const list = filteredEvents();
+
+    let html = "";
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const dStr = fmtDate(d);
+      const isOther = d.getMonth() !== month;
+      const isToday = dStr === todayStr;
+      const dayEvents = list.filter((ev) => ev.startDate <= dStr && ev.endDate >= dStr);
+
+      html += `<div class="cal-cell ${isOther ? "other-month" : ""} ${isToday ? "today" : ""}" data-date="${dStr}">
+        <div class="day-num">${d.getDate()}</div>
+        ${dayEvents.map((ev) => {
+          const c = catOf(ev.category);
+          return `<div class="event-pill" style="background:${c.color}" data-ev="${ev.id}" title="${esc(ev.title)}">${esc(ev.title)}</div>`;
+        }).join("")}
+      </div>`;
+    }
+    grid.innerHTML = html;
+
+    grid.querySelectorAll(".event-pill").forEach((pill) => {
+      pill.onclick = (e) => {
+        e.stopPropagation();
+        openDetailModal(pill.dataset.ev);
+      };
+    });
+    grid.querySelectorAll(".cal-cell").forEach((cell) => {
+      cell.onclick = () => {
+        if (state.mode === "admin") openEventModal(null, cell.dataset.date);
+      };
+    });
+  }
+
+  function renderList() {
+    const wrap = el("listView");
+    const list = filteredEvents();
+    if (!list.length) {
+      wrap.innerHTML = `<div class="empty">登録されている予定はありません。</div>`;
+      return;
+    }
+    wrap.innerHTML = list.map((ev) => {
+      const c = catOf(ev.category);
+      const period = ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`;
+      return `<div class="list-card" style="border-left-color:${c.color}" data-ev="${ev.id}">
+        <div class="list-meta">
+          <span>${period}</span>
+          <span>${c.name}</span>
+        </div>
+        <div class="list-title">${esc(ev.title)}</div>
+        <div>
+          ${ev.team ? `<span class="badge">担当: ${esc(ev.team)}</span>` : ""}
+          ${ev.manDays ? `<span class="badge">${ev.manDays} 人工</span>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+    wrap.querySelectorAll(".list-card").forEach((card) => {
+      card.onclick = () => openDetailModal(card.dataset.ev);
+    });
+  }
+
+  // 予定モーダル
+  function openEventModal(ev = null, presetDate = fmtDate(new Date())) {
+    el("eventModalTitle").textContent = ev ? "予定を編集" : "予定を追加";
+    el("evId").value = ev?.id || "";
+    el("evTitle").value = ev?.title || "";
+    el("evStart").value = ev?.startDate || presetDate;
+    el("evEnd").value = ev?.endDate || presetDate;
+    el("evCategory").value = ev?.category || "paws";
+    el("evManDays").value = ev?.manDays ?? "";
+    el("evTeam").value = ev?.team || "";
+    el("evNote").value = ev?.note || "";
+    el("deleteEvBtn").classList.toggle("hidden", !ev);
+    el("eventModal").classList.add("open");
+  }
+
+  el("eventForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const id = el("evId").value;
+    const data = {
+      title: el("evTitle").value.trim(),
+      startDate: el("evStart").value,
+      endDate: el("evEnd").value,
+      category: el("evCategory").value,
+      manDays: el("evManDays").value ? Number(el("evManDays").value) : null,
+      team: el("evTeam").value.trim(),
+      note: el("evNote").value.trim(),
+      updatedAt: serverTimestamp()
+    };
+    if (data.endDate < data.startDate) data.endDate = data.startDate;
+
+    try {
+      if (id) {
+        await setDoc(doc(db, "events", id), data, { merge: true });
+      } else {
+        await addDoc(collection(db, "events"), data);
+      }
+      el("eventModal").classList.remove("open");
+    } catch (err) {
+      alert("保存に失敗しました: " + err.message);
+    }
+  };
+
+  el("deleteEvBtn").onclick = async () => {
+    const id = el("evId").value;
+    if (!id || !confirm("この予定を削除しますか？")) return;
+    await deleteDoc(doc(db, "events", id));
+    el("eventModal").classList.remove("open");
+  };
+
+  // 詳細＆日報・写真モーダル
+  function openDetailModal(evId) {
+    const ev = state.events.find((x) => x.id === evId);
+    if (!ev) return;
+    state.activeEventId = evId;
+    const c = catOf(ev.category);
+    const period = ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`;
+
+    el("detailTitle").textContent = ev.title;
+    el("detailBody").innerHTML = `
+      <div style="font-size:13px; color:#374151; line-height:1.7;">
+        <div><strong>期間:</strong> ${period}</div>
+        <div><strong>区分:</strong> <span class="badge" style="background:${c.color}; color:#fff;">${c.name}</span></div>
+        ${ev.team ? `<div><strong>担当:</strong> ${esc(ev.team)}</div>` : ""}
+        ${ev.manDays ? `<div><strong>人工:</strong> ${ev.manDays} 人工</div>` : ""}
+        ${ev.note ? `<div style="margin-top:6px; padding:8px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}
+      </div>
+    `;
+    el("detailModal").classList.add("open");
+
+    if (state.unsubscribeReports) state.unsubscribeReports();
+    const rq = query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc"));
+    state.unsubscribeReports = onSnapshot(rq, (snap) => {
+      const list = el("reportsList");
+      if (snap.empty) {
+        list.innerHTML = `<div class="empty">まだ日報・写真はありません。</div>`;
+        return;
+      }
+      list.innerHTML = snap.docs.map((d) => {
+        const r = d.data();
+        const timeStr = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString("ja-JP") : "たった今";
+        return `<div class="report-card">
+          <div class="report-head"><strong>${esc(r.author || "職人")}</strong><span>${timeStr}</span></div>
+          ${r.comment ? `<div style="font-size:13px; white-space:pre-wrap;">${esc(r.comment)}</div>` : ""}
+          ${r.photoData ? `<img class="report-img" src="${r.photoData}" alt="現場写真" />` : ""}
+        </div>`;
+      }).join("");
+      list.querySelectorAll(".report-img").forEach((img) => {
+        img.onclick = () => {
+          el("lightboxImg").src = img.src;
+          el("lightbox").classList.add("open");
+        };
+      });
+    });
+  }
+
+  el("editFromDetailBtn").onclick = () => {
+    const ev = state.events.find((x) => x.id === state.activeEventId);
+    if (!ev) return;
+    el("detailModal").classList.remove("open");
+    openEventModal(ev);
+  };
+
+  el("reportForm").onsubmit = async (e) => {
+    e.preventDefault();
+    if (!state.activeEventId) return;
+    const btn = el("repSubmitBtn");
+    btn.disabled = true;
+    btn.textContent = "送信中...";
+
+    try {
+      const file = el("repPhoto").files[0];
+      let photoData = null;
+      if (file) {
+        photoData = await compressImage(file, 960, 0.65);
+      }
+      await addDoc(collection(db, "events", state.activeEventId, "reports"), {
+        author: el("repAuthor").value.trim(),
+        comment: el("repComment").value.trim(),
+        photoData,
+        createdAt: serverTimestamp()
+      });
+      el("repComment").value = "";
+      el("repPhoto").value = "";
+    } catch (err) {
+      alert("投稿に失敗しました（写真サイズが大きすぎる可能性があります）: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "日報・写真を投稿";
+    }
+  };
+
+  // UIイベント
+  el("modeAdminBtn").onclick = () => {
+    state.mode = "admin";
+    el("modeAdminBtn").classList.add("active");
+    el("modeWorkerBtn").classList.remove("active");
+    render();
+  };
+  el("modeWorkerBtn").onclick = () => {
+    state.mode = "worker";
+    el("modeWorkerBtn").classList.add("active");
+    el("modeAdminBtn").classList.remove("active");
+    render();
+  };
+  el("tabCalBtn").onclick = () => {
+    state.view = "calendar";
+    el("tabCalBtn").classList.add("active");
+    el("tabListBtn").classList.remove("active");
+    render();
+  };
+  el("tabListBtn").onclick = () => {
+    state.view = "list";
+    el("tabListBtn").classList.add("active");
+    el("tabCalBtn").classList.remove("active");
+    render();
+  };
+  el("prevMonthBtn").onclick = () => {
+    state.currentDate.setMonth(state.currentDate.getMonth() - 1);
+    render();
+  };
+  el("nextMonthBtn").onclick = () => {
+    state.currentDate.setMonth(state.currentDate.getMonth() + 1);
+    render();
+  };
+  el("todayBtn").onclick = () => {
+    state.currentDate = new Date();
+    render();
+  };
+  el("fabAddBtn").onclick = () => openEventModal();
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.onclick = () => el(btn.dataset.close).classList.remove("open");
+  });
+  el("lightbox").onclick = () => el("lightbox").classList.remove("open");
+
+  initCategories();
+  subscribeEvents();
+</script>
+</body>
+</html>
