@@ -59,6 +59,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .brand-logo {
+      height: 22px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
     .sync-badge {
       font-size: 10px;
       font-weight: 600;
@@ -336,6 +342,27 @@
       text-align: center;
     }
 
+    /* カラーパレット */
+    .color-palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .color-swatch.selected {
+      border-color: #111827;
+      box-shadow: 0 0 0 2px #fff inset;
+      transform: scale(1.1);
+    }
+
     /* FAB */
     .fab {
       position: fixed;
@@ -587,6 +614,7 @@
     </div>
     <form id="eventForm">
       <input type="hidden" id="evId" />
+      <input type="hidden" id="evColor" value="#0284c7" />
       <div class="form-group">
         <label>現場名・作業タイトル *</label>
         <input id="evTitle" class="form-control" required placeholder="例：ちゅら 植栽工事" />
@@ -601,15 +629,13 @@
           <input id="evEnd" type="date" class="form-control" required />
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>工事区分</label>
-          <select id="evCategory" class="form-control"></select>
-        </div>
-        <div class="form-group">
-          <label>人工（にんく）</label>
-          <input id="evManDays" type="number" step="0.5" min="0" class="form-control" placeholder="例：3" />
-        </div>
+      <div class="form-group">
+        <label>工事区分</label>
+        <select id="evCategory" class="form-control"></select>
+      </div>
+      <div class="form-group">
+        <label>表示カラー</label>
+        <div id="colorPalette" class="color-palette"></div>
       </div>
       <div class="form-group">
         <label>担当職人・チーム（複数選択可）</label>
@@ -717,6 +743,18 @@
     { id: "exterior", name: "一般外構", color: "#16a34a" }
   ];
 
+  // カラー選択パレット
+  const COLOR_OPTIONS = [
+    { color: "#0284c7", label: "ブルー" },
+    { color: "#0f766e", label: "ティール" },
+    { color: "#16a34a", label: "グリーン" },
+    { color: "#7c3aed", label: "パープル" },
+    { color: "#d97706", label: "オレンジ" },
+    { color: "#dc2626", label: "レッド" },
+    { color: "#db2777", label: "ピンク" },
+    { color: "#4b5563", label: "グレー" }
+  ];
+
   // 職人区分プルダウン選択肢
   const WORKER_OPTIONS = [
     "山口",
@@ -755,7 +793,26 @@
     return fmtDate(dt);
   };
   const catOf = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+  const eventColor = (ev) => ev.color || catOf(ev.category).color;
   const esc = (s = "") => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  // カラーパレット初期化
+  function initColorPalette() {
+    const wrap = el("colorPalette");
+    wrap.innerHTML = COLOR_OPTIONS.map((c) => `
+      <button type="button" class="color-swatch" data-color="${c.color}" title="${c.label}" style="background:${c.color}"></button>
+    `).join("");
+    wrap.querySelectorAll(".color-swatch").forEach((btn) => {
+      btn.onclick = () => setSelectedColor(btn.dataset.color);
+    });
+  }
+
+  function setSelectedColor(color) {
+    el("evColor").value = color;
+    el("colorPalette").querySelectorAll(".color-swatch").forEach((btn) => {
+      btn.classList.toggle("selected", btn.dataset.color === color);
+    });
+  }
 
   // 職人複数選択プルダウン初期化
   function initWorkerMultiSelect() {
@@ -870,6 +927,10 @@
   // 区分セレクト・フィルター初期化
   function initCategories() {
     el("evCategory").innerHTML = CATEGORIES.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
+    el("evCategory").onchange = () => {
+      const cat = catOf(el("evCategory").value);
+      setSelectedColor(cat.color);
+    };
     renderFilters();
   }
 
@@ -953,11 +1014,11 @@
       html += `<div class="cal-cell ${isOther ? "other-month" : ""} ${isToday ? "today" : ""}" data-date="${dStr}">
         <div class="day-num">${d.getDate()}</div>
         ${dayEvents.map((ev) => {
-          const c = catOf(ev.category);
+          const color = eventColor(ev);
           const isDone = ev.status === "done";
           const isCarry = ev.status === "carryover";
           const prefix = isDone ? "✓ " : isCarry ? "→ " : "";
-          return `<div class="event-pill ${isDone ? "is-done" : ""}" style="background:${c.color}" data-ev="${ev.id}" title="${esc(ev.title)}">${prefix}${esc(ev.title)}</div>`;
+          return `<div class="event-pill ${isDone ? "is-done" : ""}" style="background:${color}" data-ev="${ev.id}" title="${esc(ev.title)}">${prefix}${esc(ev.title)}</div>`;
         }).join("")}
       </div>`;
     }
@@ -985,10 +1046,11 @@
     }
     wrap.innerHTML = list.map((ev) => {
       const c = catOf(ev.category);
+      const color = eventColor(ev);
       const period = ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`;
       const isDone = ev.status === "done";
       const isCarry = ev.status === "carryover";
-      return `<div class="list-card ${isDone ? "is-done" : ""}" style="border-left-color:${c.color}" data-ev="${ev.id}">
+      return `<div class="list-card ${isDone ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}">
         <div class="list-meta">
           <span>${period}</span>
           <span>${c.name}</span>
@@ -998,7 +1060,6 @@
           ${isDone ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}
           ${isCarry ? `<span class="badge badge-carry">→ 翌日以降に引継ぎ中</span>` : ""}
           ${ev.team ? `<span class="badge">担当: ${esc(ev.team)}</span>` : ""}
-          ${ev.manDays ? `<span class="badge">${ev.manDays} 人工</span>` : ""}
         </div>
       </div>`;
     }).join("");
@@ -1014,8 +1075,9 @@
     el("evTitle").value = ev?.title || "";
     el("evStart").value = ev?.startDate || presetDate;
     el("evEnd").value = ev?.endDate || presetDate;
-    el("evCategory").value = ev?.category || "chura";
-    el("evManDays").value = ev?.manDays ?? "";
+    const catId = ev?.category || "chura";
+    el("evCategory").value = catId;
+    setSelectedColor(ev?.color || catOf(catId).color);
     el("evNote").value = ev?.note || "";
     el("workerSelectMenu").classList.remove("open");
     setWorkerSelectionFromTeam(ev?.team || "");
@@ -1031,7 +1093,7 @@
       startDate: el("evStart").value,
       endDate: el("evEnd").value,
       category: el("evCategory").value,
-      manDays: el("evManDays").value ? Number(el("evManDays").value) : null,
+      color: el("evColor").value || catOf(el("evCategory").value).color,
       team: buildTeamString(),
       note: el("evNote").value.trim(),
       updatedAt: serverTimestamp()
@@ -1059,6 +1121,7 @@
 
   function updateDetailContent(ev) {
     const c = catOf(ev.category);
+    const color = eventColor(ev);
     const period = ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`;
     const isDone = ev.status === "done";
     const isCarry = ev.status === "carryover";
@@ -1067,12 +1130,11 @@
     el("detailBody").innerHTML = `
       <div style="font-size:13px; color:#374151; line-height:1.7;">
         <div><strong>期間:</strong> ${period}</div>
-        <div><strong>区分:</strong> <span class="badge" style="background:${c.color}; color:#fff;">${c.name}</span>
+        <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:#fff;">${c.name}</span>
           ${isDone ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}
           ${isCarry ? `<span class="badge badge-carry">→ 翌日以降に引継ぎ中</span>` : ""}
         </div>
         ${ev.team ? `<div><strong>担当:</strong> ${esc(ev.team)}</div>` : ""}
-        ${ev.manDays ? `<div><strong>人工:</strong> ${ev.manDays} 人工</div>` : ""}
         ${ev.note ? `<div style="margin-top:6px; padding:8px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}
       </div>
     `;
@@ -1234,6 +1296,7 @@
   el("lightbox").onclick = () => el("lightbox").classList.remove("open");
 
   initCategories();
+  initColorPalette();
   initWorkerMultiSelect();
   subscribeEvents();
 </script>
