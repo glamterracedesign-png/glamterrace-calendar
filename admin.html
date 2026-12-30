@@ -53,22 +53,13 @@
 
     .container { max-width: 1100px; margin: 0 auto; padding: 8px; }
 
-    .toolbar-single {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      margin-bottom: 6px;
-      flex-wrap: nowrap;
-    }
+    .toolbar-single { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 6px; flex-wrap: nowrap; }
     .month-nav { display: flex; align-items: center; gap: 3px; min-width: 0; }
     .month-title { font-size: 13px; font-weight: 700; min-width: 72px; text-align: center; white-space: nowrap; }
 
     .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-done { background: var(--done); color: #fff; border-color: var(--done); }
-    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
     .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
     .btn-sm { padding: 4px 7px; font-size: 11px; }
     .btn-mic.listening { background: #dc2626; color: #fff; border-color: #dc2626; animation: pulse 1.2s infinite; }
@@ -78,48 +69,17 @@
     .view-tab { border: none; background: transparent; padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .view-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
+    .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
     .filter-select-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .filter-select {
-      width: 100%;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-      font-family: inherit;
-    }
+    .filter-select { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text); font-family: inherit; }
 
-    .today-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 9px;
-      margin-bottom: 6px;
-      box-shadow: var(--shadow);
-    }
-    .today-bar-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .today-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; margin-bottom: 6px; box-shadow: var(--shadow); }
+    .today-bar-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; cursor: pointer; }
     .today-bar-body { margin-top: 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
     .board-card { border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 8px; padding: 7px 8px; background: #fafafa; cursor: pointer; }
-    .board-card.is-done { opacity: 0.65; }
     .board-card-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
     .board-card-meta { display: flex; flex-wrap: wrap; gap: 3px; }
 
-    /* カレンダー（画面いっぱいに大きく表示） */
     .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); touch-action: pan-y; }
     .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; padding: 5px 0; }
     .cal-weekdays div:first-child { color: #dc2626; }
@@ -127,23 +87,23 @@
     .cal-week-row { position: relative; border-bottom: 1px solid var(--border); }
     .cal-week-row:last-child { border-bottom: none; }
     .cal-week-bg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .cal-bg-cell { min-width: 0; min-height: 105px; border-right: 1px solid var(--border); padding: 3px 4px; cursor: pointer; background: var(--surface); }
+    .cal-bg-cell { min-width: 0; min-height: 105px; border-right: 1px solid var(--border); padding: 3px 4px; cursor: pointer; background: var(--surface); display: flex; flex-direction: column; }
     .cal-week-row.is-weekly .cal-bg-cell { min-height: 220px; }
     .cal-bg-cell:last-child { border-right: none; }
     .cal-bg-cell.other-month { background: #f9fafb; opacity: 0.52; }
     .cal-bg-cell.today { background: #f0fdfa; }
     .day-num { font-size: 11px; font-weight: 700; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 50%; }
+    .cal-bg-cell.is-sun .day-num, .cal-bg-cell.is-holiday .day-num { color: #dc2626; }
+    .cal-bg-cell.is-sat .day-num { color: #2563eb; }
     .cal-bg-cell.today .day-num { background: var(--primary); color: #fff; }
+    .holiday-label { margin-top: auto; font-size: 9px; font-weight: 700; color: #dc2626; line-height: 1.2; padding-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cal-week-events { position: absolute; top: 24px; left: 0; right: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0 1px; pointer-events: none; }
     .event-span-bar { pointer-events: auto; font-size: 10px; line-height: 1.3; padding: 2px 4px; margin: 0 1px; border-radius: 4px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
-    .event-span-bar.is-done { opacity: 0.55; text-decoration: line-through; }
     .cal-week-row.is-weekly .event-span-bar { font-size: 12px; padding: 5px 8px; }
     .swipe-hint { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0; background: #f9fafb; border-top: 1px solid var(--border); }
 
     .list-wrap { display: flex; flex-direction: column; gap: 8px; }
     .list-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); border-left: 5px solid var(--primary); padding: 10px 12px; box-shadow: var(--shadow); cursor: pointer; }
-    .list-card.is-done { background: #f9fafb; opacity: 0.8; }
-    .list-card.is-done .list-title { text-decoration: line-through; color: var(--muted); }
     .list-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
     .list-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
 
@@ -176,16 +136,11 @@
     .badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: #f3f4f6; color: var(--text); margin-right: 3px; margin-top: 2px; }
     .badge-worker { background: #e0f2fe; color: #0369a1; }
     .badge-sub { background: #ede9fe; color: #5b21b6; }
-    .badge-done { background: var(--done-light); color: #166534; }
-    .badge-carry { background: var(--warn-light); color: #92400e; }
     .badge-off { background: #fee2e2; color: #991b1b; }
     .badge-weather { background: #fef9c3; color: #854d0e; }
 
     .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
     .report-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 7px; cursor: zoom-in; border: 1px solid var(--border); }
-
-    .status-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-    .status-actions .btn { padding: 9px 8px; font-size: 12px; text-align: center; }
 
     .color-palette { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 4px; }
     .color-swatch { width: 27px; height: 27px; border-radius: 50%; border: 2px solid rgba(0,0,0,0.08); cursor: pointer; }
@@ -205,6 +160,7 @@
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 100; }
     .modal-backdrop.open { display: flex; }
+    #dailyWorkerModal { z-index: 150; }
     .modal { background: var(--surface); border-radius: var(--radius); width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
     .modal-title { font-size: 16px; font-weight: 700; }
@@ -450,21 +406,6 @@
   </div>
 </div>
 
-<div id="dailyWorkerModal" class="modal-backdrop">
-  <div class="modal">
-    <div class="modal-header">
-      <div id="dailyWorkerModalTitle" class="modal-title">担当職人の変更</div>
-      <button class="close-btn" type="button" data-close="dailyWorkerModal">×</button>
-    </div>
-    <div id="dailyWorkerCheckboxes" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
-    <div class="form-group"><label>その他（自由入力・スラッシュ区切り）</label><input id="dwFreeText" class="form-control" placeholder="例：応援チーム / 〇〇工業" /></div>
-    <div style="display:flex; justify-content:space-between; gap:8px;">
-      <button id="resetDailyWorkerBtn" class="btn btn-sm" type="button">基本の担当に戻す</button>
-      <button id="saveDailyWorkerBtn" class="btn btn-primary" type="button">この日の担当を保存</button>
-    </div>
-  </div>
-</div>
-
 <div id="detailModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -472,10 +413,6 @@
       <button class="close-btn" type="button" data-close="detailModal">×</button>
     </div>
     <div id="detailBody"></div>
-    <div class="status-actions">
-      <button id="toggleDoneBtn" class="btn btn-done" type="button">✓ 工程完了</button>
-      <button id="carryOverBtn" class="btn btn-warn" type="button">→ 明日以降に引継ぎ</button>
-    </div>
     <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
       <button id="openSitePageFromModalBtn" class="btn btn-primary btn-sm" type="button">現場ページを開く</button>
       <button id="editFromDetailBtn" class="btn btn-sm" type="button">予定を編集</button>
@@ -507,6 +444,21 @@
         <button id="repSubmitBtn" class="btn btn-primary" type="submit" style="width:100%;">日報・写真を投稿</button>
       </form>
       <div id="reportsList" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="dailyWorkerModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="dailyWorkerModalTitle" class="modal-title">担当職人の変更</div>
+      <button class="close-btn" type="button" data-close="dailyWorkerModal">×</button>
+    </div>
+    <div id="dailyWorkerCheckboxes" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+    <div class="form-group"><label>その他（自由入力・スラッシュ区切り）</label><input id="dwFreeText" class="form-control" placeholder="例：応援チーム / 〇〇工業" /></div>
+    <div style="display:flex; justify-content:space-between; gap:8px;">
+      <button id="resetDailyWorkerBtn" class="btn btn-sm" type="button">基本の担当に戻す</button>
+      <button id="saveDailyWorkerBtn" class="btn btn-primary" type="button">この日の担当を保存</button>
     </div>
   </div>
 </div>
@@ -554,6 +506,27 @@
 
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
+
+  const JP_HOLIDAYS = {
+    "2026-01-01": "元日", "2026-01-12": "成人の日", "2026-02-11": "建国記念の日",
+    "2026-02-23": "天皇誕生日", "2026-03-20": "春分の日", "2026-04-29": "昭和の日",
+    "2026-05-03": "憲法記念日", "2026-05-04": "みどりの日", "2026-05-05": "こどもの日",
+    "2026-05-06": "振替休日", "2026-07-20": "海の日", "2026-08-11": "山の日",
+    "2026-09-21": "敬老の日", "2026-09-22": "国民の休日", "2026-09-23": "秋分の日",
+    "2026-10-12": "スポーツの日", "2026-11-03": "文化の日", "2026-11-23": "勤労感謝の日",
+    "2027-01-01": "元日", "2027-01-11": "成人の日", "2027-02-11": "建国記念の日",
+    "2027-02-23": "天皇誕生日", "2027-03-21": "春分の日", "2027-03-22": "振替休日",
+    "2027-04-29": "昭和の日", "2027-05-03": "憲法記念日", "2027-05-04": "みどりの日",
+    "2027-05-05": "こどもの日", "2027-07-19": "海の日", "2027-08-11": "山の日",
+    "2027-09-20": "敬老の日", "2027-09-23": "秋分の日", "2027-10-11": "スポーツの日",
+    "2027-11-03": "文化の日", "2027-11-23": "勤労感謝の日",
+    "2028-01-01": "元日", "2028-01-10": "成人の日", "2028-02-11": "建国記念の日",
+    "2028-02-23": "天皇誕生日", "2028-03-20": "春分の日", "2028-04-29": "昭和の日",
+    "2028-05-03": "憲法記念日", "2028-05-04": "みどりの日", "2028-05-05": "こどもの日",
+    "2028-07-17": "海の日", "2028-08-11": "山の日", "2028-09-18": "敬老の日",
+    "2028-09-22": "秋分の日", "2028-10-09": "スポーツの日", "2028-11-03": "文化の日",
+    "2028-11-23": "勤労感謝の日"
+  };
 
   const COLOR_OPTIONS = [
     { color: "#93c5fd", label: "パステルブルー" },
@@ -604,7 +577,6 @@
   const el = (id) => document.getElementById(id);
   const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-  const addDays = (dateStr, days) => { const dt = parseDate(dateStr); dt.setDate(dt.getDate() + days); return fmtDate(dt); };
   const catOf = (id) => state.categories.find((c) => c.id === id) || state.categories[0] || DEFAULT_CATEGORIES[0];
   const isCatArchived = (catId) => Boolean(state.categories.find((c) => c.id === catId)?.archived);
   const eventColor = (ev) => ev.color || catOf(ev.category).color;
@@ -903,7 +875,7 @@
   function renderSitePageHeader(ev) {
     const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team), offs = offDaysOf(ev);
     el("sitePageTitle").textContent = ev.title;
-    el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${ev.status === "done" ? `<span class="badge badge-done">✓ 完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
+    el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
     el("siteSchedulePanel").innerHTML = `<div style="font-size:13px; line-height:1.8;"><div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div>${ev.subWork ? `<div><strong>中工事:</strong> ${esc(ev.subWork)}</div>` : ""}<div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div><div><strong>基本担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>${ev.note ? `<div style="margin-top:8px; padding:9px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}</div>`;
   }
 
@@ -947,7 +919,7 @@
     el("dailyPopupTitle").textContent = `本日の現場・イベント（${todayStr}）`;
     el("dailyPopupList").innerHTML = !todays.length ? `<div class="empty">本日の予定はありません。</div>` : todays.map((ev) => {
       const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, todayStr));
-      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ""}${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+      return `<div class="board-card" style="border-left-color:${color}"><div class="board-card-title">${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
     }).join("");
     el("hideTodayCheckbox").checked = false; el("dailyPopupModal").classList.add("open");
   }
@@ -1077,7 +1049,7 @@
     if (!todays.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:6px;">該当する本日の予定はありません。</div>`; return; }
     grid.innerHTML = todays.map((ev) => {
       const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, todayStr));
-      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ev.status === "carryover" ? "→ " : ""}${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+      return `<div class="board-card" style="border-left-color:${color}" data-ev="${ev.id}"><div class="board-card-title">${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
     }).join("");
     grid.querySelectorAll(".board-card").forEach((card) => { card.onclick = () => openDetailModal(card.dataset.ev); });
   }
@@ -1094,22 +1066,61 @@
     });
     return segs;
   }
+
+  // イベント（category === "event"）を必ず一番下の行に配置
   function assignRows(segs) {
+    const normalSegs = segs.filter((s) => s.ev.category !== "event");
+    const eventSegs = segs.filter((s) => s.ev.category === "event");
+
     const rowsEnd = [];
-    return segs.map((s) => { let r = rowsEnd.findIndex((endCol) => endCol <= s.startCol); if (r === -1) { r = rowsEnd.length; rowsEnd.push(s.endCol); } else rowsEnd[r] = s.endCol; return { ...s, row: r + 1 }; });
+    const placedNormal = normalSegs.map((s) => {
+      let r = rowsEnd.findIndex((endCol) => endCol <= s.startCol);
+      if (r === -1) { r = rowsEnd.length; rowsEnd.push(s.endCol); }
+      else rowsEnd[r] = s.endCol;
+      return { ...s, row: r + 1 };
+    });
+
+    const maxNormalRow = placedNormal.reduce((m, s) => Math.max(m, s.row), 0);
+    const eventRowsEnd = [];
+    const placedEvents = eventSegs.map((s) => {
+      let r = eventRowsEnd.findIndex((endCol) => endCol <= s.startCol);
+      if (r === -1) { r = eventRowsEnd.length; eventRowsEnd.push(s.endCol); }
+      else eventRowsEnd[r] = s.endCol;
+      return { ...s, row: maxNormalRow + r + 1 };
+    });
+
+    return [...placedNormal, ...placedEvents];
   }
+
   function renderWeekRowHtml(weekDates, monthIndex, isWeekly) {
     const todayStr = fmtDate(new Date()), segs = assignRows(buildWeekSegments(weekDates, filteredEvents()));
     const maxRow = segs.reduce((m, s) => Math.max(m, s.row), 0);
-    const minHeight = isWeekly ? Math.max(220, 38 + maxRow * 30) : Math.max(105, 28 + maxRow * 18);
-    const bgHtml = weekDates.map((dStr) => { const d = parseDate(dStr); return `<div class="cal-bg-cell ${monthIndex !== null && d.getMonth() !== monthIndex ? "other-month" : ""} ${dStr === todayStr ? "today" : ""}" data-date="${dStr}" style="min-height:${minHeight}px"><div class="day-num">${d.getDate()}</div></div>`; }).join("");
+    const minHeight = isWeekly ? Math.max(220, 38 + maxRow * 30) : Math.max(105, 36 + maxRow * 18);
+    const bgHtml = weekDates.map((dStr) => {
+      const d = parseDate(dStr);
+      const dow = d.getDay();
+      const holidayName = JP_HOLIDAYS[dStr] || "";
+      const cls = [
+        "cal-bg-cell",
+        monthIndex !== null && d.getMonth() !== monthIndex ? "other-month" : "",
+        dStr === todayStr ? "today" : "",
+        dow === 0 ? "is-sun" : "",
+        dow === 6 ? "is-sat" : "",
+        holidayName ? "is-holiday" : ""
+      ].filter(Boolean).join(" ");
+      return `<div class="${cls}" data-date="${dStr}" style="min-height:${minHeight}px">
+        <div class="day-num">${d.getDate()}</div>
+        ${holidayName ? `<div class="holiday-label">${esc(holidayName)}</div>` : ""}
+      </div>`;
+    }).join("");
     const evHtml = segs.map((s) => {
-      const color = eventColor(s.ev), fg = textColorFor(color), isDone = s.ev.status === "done", prefix = isDone ? "✓ " : s.ev.status === "carryover" ? "→ " : "";
-      const titleText = eventDisplayTitle(s.ev), label = isWeekly && s.ev.team ? `${prefix}${titleText} (${s.ev.team})` : `${prefix}${titleText}`;
-      return `<div class="event-span-bar ${isDone ? "is-done" : ""}" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
+      const color = eventColor(s.ev), fg = textColorFor(color);
+      const titleText = eventDisplayTitle(s.ev), label = isWeekly && s.ev.team ? `${titleText} (${s.ev.team})` : titleText;
+      return `<div class="event-span-bar" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
     }).join("");
     return `<div class="cal-week-row ${isWeekly ? "is-weekly" : ""}"><div class="cal-week-bg">${bgHtml}</div><div class="cal-week-events">${evHtml}</div></div>`;
   }
+
   function bindGridEvents(grid) {
     grid.querySelectorAll(".event-span-bar").forEach((bar) => { bar.onclick = (e) => { e.stopPropagation(); openDetailModal(bar.dataset.ev); }; });
     grid.querySelectorAll(".cal-bg-cell").forEach((cell) => { cell.onclick = () => openEventModal(null, cell.dataset.date); });
@@ -1146,7 +1157,7 @@
       if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている工事予定はありません。</div>`; return; }
       wrap.innerHTML = list.map((ev) => {
         const c = catOf(ev.category), color = eventColor(ev), offs = offDaysOf(ev), workers = allEventWorkers(ev);
-        return `<div class="list-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="list-meta"><span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span><span>${esc(c.name)}</span></div><div class="list-title">${esc(eventDisplayTitle(ev))}</div><div>${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+        return `<div class="list-card" style="border-left-color:${color}" data-ev="${ev.id}"><div class="list-meta"><span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span><span>${esc(c.name)}</span></div><div class="list-title">${esc(eventDisplayTitle(ev))}</div><div>${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
       }).join("");
       wrap.querySelectorAll(".list-card").forEach((card) => { card.onclick = () => openDetailModal(card.dataset.ev); });
     }
@@ -1227,13 +1238,11 @@
     el("detailTitle").textContent = ev.title;
     el("detailBody").innerHTML = `<div style="font-size:13px; color:#374151; line-height:1.7;">
       <div><strong>期間:</strong> ${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</div>
-      <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}</div>
+      <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}</div>
       ${offs.length ? `<div><strong>休工日:</strong> <span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span></div>` : ""}
       ${workers.length ? `<div><strong>基本担当:</strong> ${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div>` : ""}
       ${ev.note ? `<div style="margin-top:6px; padding:8px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}
     </div>`;
-    el("toggleDoneBtn").textContent = ev.status === "done" ? "↺ 未完了に戻す" : "✓ 工程完了";
-    el("toggleDoneBtn").className = ev.status === "done" ? "btn" : "btn btn-done";
     el("repWorkersAuto").textContent = `職人: ${todayWorkersStr || "未設定"}`;
     renderDetailDailyWorkers(ev);
   }
@@ -1257,18 +1266,6 @@
   }
 
   el("openSitePageFromModalBtn").onclick = () => { const id = state.activeEventId; el("detailModal").classList.remove("open"); if (id) openSitePage(id); };
-  el("toggleDoneBtn").onclick = async () => {
-    const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
-    const nextStatus = ev.status === "done" ? "active" : "done";
-    await setDoc(doc(db, "events", ev.id), { status: nextStatus, updatedAt: serverTimestamp() }, { merge: true });
-    if (nextStatus === "done") await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", weather: el("repWeather").value, workers: workersOnDate(ev, fmtDate(new Date())), comment: "【工程完了】この工程を完了として記録しました。", photos: [], createdAt: serverTimestamp() });
-  };
-  el("carryOverBtn").onclick = async () => {
-    const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
-    const newEnd = addDays(ev.endDate, 1); if (!confirm(`完工日を ${newEnd} まで1日延長して「引継ぎ」にしますか？`)) return;
-    await setDoc(doc(db, "events", ev.id), { endDate: newEnd, status: "carryover", updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", weather: el("repWeather").value, workers: workersOnDate(ev, fmtDate(new Date())), comment: `【翌日引継ぎ】完工日を ${ev.endDate} → ${newEnd} に延長しました。`, photos: [], createdAt: serverTimestamp() });
-  };
   el("editFromDetailBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return; el("detailModal").classList.remove("open"); openEventModal(ev); };
   el("reportForm").onsubmit = async (e) => {
     e.preventDefault(); if (!state.activeEventId) return;
