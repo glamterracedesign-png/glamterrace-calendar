@@ -528,10 +528,37 @@
   el("siteTabSchedule").onclick = () => setSiteTab("schedule"); el("siteTabDrawings").onclick = () => setSiteTab("drawings"); el("siteTabAlbum").onclick = () => setSiteTab("album");
   el("siteOpenReportBtn").onclick = () => { if (state.sitePageId) openDetailModal(state.sitePageId); };
 
+  function openPdfInNewTab(src, title = "図面") {
+    if (!src) return;
+    if (src.startsWith("data:application/pdf")) {
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body,html{margin:0;padding:0;height:100%;overflow:hidden;}</style></head><body><iframe src="${src}" style="width:100%;height:100%;border:none;"></iframe></body></html>`);
+        win.document.close();
+      } else {
+        alert("ポップアップがブロックされました。許可してから再度お試しください。");
+      }
+    } else {
+      window.open(src, "_blank", "noopener,noreferrer");
+    }
+  }
+
   function renderSiteDrawings() {
     const wrap = el("siteDrawingsList");
     if (!state.siteDrawings.length) { wrap.innerHTML = `<div class="empty">登録されているPDF図面はまだありません。</div>`; return; }
-    wrap.innerHTML = state.siteDrawings.map((d) => `<div class="drawing-card"><div><div class="drawing-title">📄 ${esc(d.title)}</div><div class="drawing-meta">登録日: ${d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : ""}</div></div><a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">開く</a></div>`).join("");
+    wrap.innerHTML = state.siteDrawings.map((d) => {
+      const dateStr = d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : "";
+      const href = d.pdfData || d.url || "";
+      const sizeStr = d.fileSize ? ` / ${Math.round(d.fileSize / 1024)}KB` : "";
+      return `<div class="drawing-card">
+        <div>
+          <div class="drawing-title">📄 ${esc(d.title)}</div>
+          <div class="drawing-meta">登録日: ${dateStr}${sizeStr}</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" data-open-dw="${esc(href)}" data-open-name="${esc(d.title)}">開く</button>
+      </div>`;
+    }).join("");
+    wrap.querySelectorAll("[data-open-dw]").forEach((btn) => { btn.onclick = () => openPdfInNewTab(btn.dataset.openDw, btn.dataset.openName); });
   }
 
   function renderSiteAlbum() {
@@ -691,45 +718,28 @@
     grid.querySelectorAll(".cal-bg-cell").forEach((cell) => { cell.onclick = () => openDayView(cell.dataset.date); });
   }
 
-  function openDayView(dateStr) {
-    state.currentDate = parseDate(dateStr);
-    setTab("day");
-  }
+  function openDayView(dateStr) { state.currentDate = parseDate(dateStr); setTab("day"); }
 
   function renderDayView() {
-    const dStr = fmtDate(state.currentDate);
-    const dowLabels = ["日","月","火","水","木","金","土"];
-    const dow = state.currentDate.getDay();
-    const holidayName = JP_HOLIDAYS[dStr] || "";
+    const dStr = fmtDate(state.currentDate), dowLabels = ["日","月","火","水","木","金","土"], dow = state.currentDate.getDay(), holidayName = JP_HOLIDAYS[dStr] || "";
     const items = filteredEvents().filter((ev) => isEventActiveOn(ev, dStr));
-    const works = items.filter((ev) => ev.category !== "event");
-    const events = items.filter((ev) => ev.category === "event");
-
+    const works = items.filter((ev) => ev.category !== "event"), events = items.filter((ev) => ev.category === "event");
     const wrap = el("dayView");
     wrap.innerHTML = `
       <div class="day-view-header">
         <div class="day-view-date" style="color:${dow === 0 || holidayName ? '#dc2626' : dow === 6 ? '#2563eb' : 'inherit'}">
-          <span>${dStr}（${dowLabels[dow]}）</span>
-          ${holidayName ? `<span class="badge badge-off">${esc(holidayName)}</span>` : ""}
+          <span>${dStr}（${dowLabels[dow]}）</span>${holidayName ? `<span class="badge badge-off">${esc(holidayName)}</span>` : ""}
         </div>
       </div>
       <div class="day-view-section-title">工事・現場（${works.length}件）</div>
       ${works.length ? works.map((ev) => {
         const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, dStr));
-        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}">
-          <div class="list-meta"><span>${esc(c.name)}</span><span>タップで日報・詳細</span></div>
-          <div class="list-title">${esc(eventDisplayTitle(ev))}</div>
-          <div>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div>
-        </div>`;
+        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}"><div class="list-meta"><span>${esc(c.name)}</span><span>タップで日報・詳細</span></div><div class="list-title">${esc(eventDisplayTitle(ev))}</div><div>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
       }).join("") : `<div class="empty">この日の工事予定はありません。</div>`}
       <div class="day-view-section-title">イベント（${events.length}件）</div>
       ${events.length ? events.map((ev) => {
         const color = eventColor(ev);
-        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}">
-          <div class="list-meta"><span>イベント</span><span>タップで詳細</span></div>
-          <div class="list-title">${esc(ev.title)}</div>
-          ${ev.eventDetail ? `<div style="font-size:12px; color:#374151; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : ""}
-        </div>`;
+        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}"><div class="list-meta"><span>イベント</span><span>タップで詳細</span></div><div class="list-title">${esc(ev.title)}</div>${ev.eventDetail ? `<div style="font-size:12px; color:#374151; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : ""}</div>`;
       }).join("") : `<div class="empty">この日のイベントはありません。</div>`}
     `;
     wrap.querySelectorAll("[data-ev]").forEach((card) => { card.onclick = () => openDetailModal(card.dataset.ev); });
@@ -742,31 +752,28 @@
       const sun = new Date(state.currentDate); sun.setDate(sun.getDate() - sun.getDay());
       const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
       el("navTitle").textContent = `${sun.getMonth() + 1}/${sun.getDate()}〜${sat.getMonth() + 1}/${sat.getDate()}`;
-    } else if (state.view === "day") {
-      el("navTitle").textContent = `${m + 1}/${state.currentDate.getDate()}`;
-    } else el("navTitle").textContent = `${y}年${m + 1}月`;
+    } else if (state.view === "day") el("navTitle").textContent = `${m + 1}/${state.currentDate.getDate()}`;
+    else el("navTitle").textContent = `${y}年${m + 1}月`;
 
     el("calendarView").classList.toggle("hidden", !(state.view === "calendar" || state.view === "week"));
     el("dayView").classList.toggle("hidden", state.view !== "day");
     el("listView").classList.toggle("hidden", state.view !== "list");
 
-    if (state.view === "week") {
-      const sun = new Date(state.currentDate); sun.setDate(sun.getDate() - sun.getDay());
-      const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(sun); d.setDate(sun.getDate() + i); wd.push(fmtDate(d)); }
-      el("calGrid").innerHTML = renderWeekRowHtml(wd, null, true); bindGridEvents(el("calGrid"));
-    } else if (state.view === "calendar") {
+    if (state.view === "calendar") {
       const first = new Date(y, m, 1), start = new Date(first); start.setDate(1 - first.getDay());
-      const lastDay = new Date(y, m + 1, 0).getDate();
-      const weeksNeeded = Math.ceil((first.getDay() + lastDay) / 7);
+      const lastDay = new Date(y, m + 1, 0).getDate(), weeksNeeded = Math.ceil((first.getDay() + lastDay) / 7);
       let html = "";
       for (let w = 0; w < weeksNeeded; w++) {
         const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); wd.push(fmtDate(d)); }
         html += renderWeekRowHtml(wd, m, false);
       }
       el("calGrid").innerHTML = html; bindGridEvents(el("calGrid"));
-    } else if (state.view === "day") {
-      renderDayView();
-    } else {
+    } else if (state.view === "week") {
+      const sun = new Date(state.currentDate); sun.setDate(sun.getDate() - sun.getDay());
+      const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(sun); d.setDate(sun.getDate() + i); wd.push(fmtDate(d)); }
+      el("calGrid").innerHTML = renderWeekRowHtml(wd, null, true); bindGridEvents(el("calGrid"));
+    } else if (state.view === "day") renderDayView();
+    else {
       const wrap = el("listView"), list = filteredEvents().filter((ev) => ev.category !== "event");
       if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている工事予定はありません。</div>`; return; }
       wrap.innerHTML = list.map((ev) => {
