@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>【管理者】GLAMTERRACE カレンダー</title>
+  <link rel="manifest" href="manifest-admin.json" />
+  <link rel="icon" type="image/png" href="icon-admin.png" />
+  <link rel="apple-touch-icon" href="icon-admin.png" />
+  <meta name="theme-color" content="#1f2937" />
   <style>
     :root {
       --bg: #f4f6f8;
@@ -46,6 +50,7 @@
     .drawer-item { width: 100%; text-align: left; border: 1px solid var(--border); background: var(--surface); padding: 9px 10px; border-radius: 9px; margin-bottom: 5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
     .drawer-item.active { border-color: var(--primary); background: var(--primary-light); color: #115e59; }
     .drawer-item-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
     .container { max-width: 1100px; margin: 0 auto; padding: 8px; }
 
@@ -233,9 +238,9 @@
   <button id="goHomeBtn" class="drawer-item active" type="button"><span>全体カレンダー</span></button>
   <button id="openCatManageFromDrawerBtn" class="drawer-item" type="button"><span>工事区分の管理・完工済み</span></button>
   <button id="openWorkerManageFromDrawerBtn" class="drawer-item" type="button"><span>職人の追加・管理</span></button>
-  <div class="drawer-section-label">各現場ページ（稼働中の区分）</div>
+  <div class="drawer-section-label">各現場ページ（大工事）</div>
   <div id="drawerSitesList"></div>
-  <div class="drawer-section-label">完工済み区分の現場</div>
+  <div class="drawer-section-label">完工済みの大工事</div>
   <div id="drawerArchivedSitesList"></div>
 </aside>
 
@@ -284,10 +289,6 @@
   <div class="site-page-header">
     <div class="site-page-top">
       <button id="backToHomeBtn" class="btn btn-sm" type="button">← 全体へ戻る</button>
-      <div style="display:flex; gap:6px;">
-        <button id="siteEditBtn" class="btn btn-sm" type="button">予定を編集</button>
-        <button id="siteOpenReportBtn" class="btn btn-primary btn-sm" type="button">＋ 日報・写真</button>
-      </div>
     </div>
     <div id="sitePageTitle" class="site-page-title"></div>
     <div id="sitePageMeta" style="margin-top:6px;"></div>
@@ -300,7 +301,7 @@
   <div id="siteSchedulePanel" class="site-panel"></div>
   <div id="siteDrawingsPanel" class="site-panel hidden">
     <form id="drawingForm" style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
-      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📄 図面PDFを添付（ファイル選択）</div>
+      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📄 図面PDFを添付（大工事全体で管理）</div>
       <div class="form-group"><input id="dwTitle" class="form-control" required placeholder="図面名（例：配置図・平面図 Ver.2）" /></div>
       <div class="form-group">
         <input id="dwFile" type="file" accept="application/pdf,.pdf" class="form-control" required />
@@ -420,7 +421,7 @@
     </div>
     <div id="detailBody"></div>
     <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-      <button id="openSitePageFromModalBtn" class="btn btn-primary btn-sm" type="button">現場ページを開く</button>
+      <button id="openSitePageFromModalBtn" class="btn btn-primary btn-sm" type="button">大工事ページを開く</button>
       <button id="editFromDetailBtn" class="btn btn-sm" type="button">予定を編集</button>
     </div>
     <div id="dailyWorkersSection" class="report-section">
@@ -563,7 +564,7 @@
   ];
 
   let state = {
-    view: "calendar", sitePageId: null, siteTab: "schedule", currentDate: new Date(),
+    view: "calendar", sitePageId: null, activeCatPageId: null, siteTab: "schedule", currentDate: new Date(),
     filterCategory: "all", filterWorker: "all",
     categories: [...DEFAULT_CATEGORIES], newCatColor: "#93c5fd",
     workers: [...DEFAULT_WORKERS], events: [],
@@ -681,6 +682,7 @@
       if (snap.empty) { state.categories = [...DEFAULT_CATEGORIES]; }
       else { const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })); list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999)); state.categories = list; }
       initCategorySelect(); renderFilters(); renderCatManageLists(); render(); renderDrawerSites();
+      if (state.activeCatPageId && !el("sitePageContainer").classList.contains("hidden")) renderCategoryPageHeader(state.activeCatPageId);
     });
   }
 
@@ -807,87 +809,129 @@
   function openDrawer() { el("drawerBackdrop").classList.add("open"); el("siteDrawer").classList.add("open"); }
   function closeDrawer() { el("drawerBackdrop").classList.remove("open"); el("siteDrawer").classList.remove("open"); }
   el("openMenuBtn").onclick = openDrawer; el("closeMenuBtn").onclick = closeDrawer; el("drawerBackdrop").onclick = closeDrawer;
-  el("goHomeBtn").onclick = () => { state.sitePageId = null; el("mainContainer").classList.remove("hidden"); el("sitePageContainer").classList.add("hidden"); el("fabAddBtn").classList.remove("hidden"); renderDrawerSites(); closeDrawer(); };
+  el("goHomeBtn").onclick = () => { state.sitePageId = null; state.activeCatPageId = null; el("mainContainer").classList.remove("hidden"); el("sitePageContainer").classList.add("hidden"); el("fabAddBtn").classList.remove("hidden"); renderDrawerSites(); closeDrawer(); };
   el("backToHomeBtn").onclick = el("goHomeBtn").onclick;
 
-  // 大工事（工事区分）ごとにグループ化して現場ページ一覧を表示
+  // 三本線メニュー：大工事（工事区分）名のみを表示
   function renderDrawerSites() {
     el("goHomeBtn").classList.toggle("active", !state.sitePageId);
     const activeWrap = el("drawerSitesList"), archWrap = el("drawerArchivedSitesList");
-    const sitesOnly = state.events.filter((ev) => ev.category !== "event");
 
-    const buildGroupedHtml = (list, emptyText) => {
-      if (!list.length) return `<div class="empty" style="padding:6px;">${emptyText}</div>`;
-      const groups = new Map();
-      list.forEach((ev) => {
-        const key = ev.category || "other";
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(ev);
-      });
-
-      const orderedCatIds = [
-        ...state.categories.map((c) => c.id).filter((id) => groups.has(id)),
-        ...Array.from(groups.keys()).filter((id) => !state.categories.some((c) => c.id === id))
-      ];
-
-      return orderedCatIds.map((catId) => {
-        const cat = catOf(catId);
-        const items = groups.get(catId) || [];
-        const color = cat.color || "#0f766e";
-        const buttons = items.map((ev) => `
-          <button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}" style="margin-left:6px; width:calc(100% - 6px);">
-            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(eventDisplayTitle(ev))}</span>
-            <span class="drawer-item-sub">${ev.startDate ? ev.startDate.slice(5).replace("-", "/") : ""}〜</span>
-          </button>
-        `).join("");
-
+    const buildCatButtons = (cats, emptyText) => {
+      if (!cats.length) return `<div class="empty" style="padding:6px;">${emptyText}</div>`;
+      return cats.map((c) => {
+        const count = state.events.filter((ev) => ev.category === c.id).length;
+        const pageKey = `cat:${c.id}`;
+        const activeCls = state.sitePageId === pageKey ? "active" : "";
         return `
-          <div style="margin-bottom:10px;">
-            <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 6px; margin-bottom:4px; border-left:4px solid ${color}; background:#f9fafb; border-radius:4px;">
-              <span>${esc(cat.name)}</span>
-              <span style="font-size:10px; color:var(--muted); margin-left:auto;">${items.length}件</span>
-            </div>
-            ${buttons}
-          </div>
+          <button type="button" class="drawer-item ${activeCls}" data-cat-page="${esc(c.id)}">
+            <span style="display:flex; align-items:center; gap:7px; min-width:0;">
+              <span class="dot" style="background:${c.color || '#0f766e'};"></span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(c.name)}</span>
+            </span>
+            <span class="drawer-item-sub">${count}件</span>
+          </button>
         `;
       }).join("");
     };
 
-    const activeSites = sitesOnly.filter((ev) => !isCatArchived(ev.category));
-    const archSites = sitesOnly.filter((ev) => isCatArchived(ev.category));
+    const workCats = state.categories.filter((c) => c.id !== "event");
+    activeWrap.innerHTML = buildCatButtons(workCats.filter((c) => !c.archived), "稼働中の大工事はありません");
+    archWrap.innerHTML = buildCatButtons(workCats.filter((c) => c.archived), "完工済みの大工事はありません");
 
-    activeWrap.innerHTML = buildGroupedHtml(activeSites, "稼働中の現場はありません");
-    archWrap.innerHTML = buildGroupedHtml(archSites, "完工済み区分の現場はありません");
-
-    document.querySelectorAll("[data-site]").forEach((btn) => {
+    document.querySelectorAll("[data-cat-page]").forEach((btn) => {
       btn.onclick = () => {
-        openSitePage(btn.dataset.site);
+        openCategoryPage(btn.dataset.catPage);
         closeDrawer();
       };
     });
   }
 
-  function openSitePage(evId) {
-    const ev = state.events.find((x) => x.id === evId); if (!ev) return;
-    state.sitePageId = evId; el("mainContainer").classList.add("hidden"); el("sitePageContainer").classList.remove("hidden"); el("fabAddBtn").classList.add("hidden");
-    renderDrawerSites(); renderSitePageHeader(ev); setSiteTab(state.siteTab || "schedule");
+  // 大工事ページを開く（工程表・図面・アルバムを大工事全体で統合）
+  function openCategoryPage(catId) {
+    state.sitePageId = `cat:${catId}`;
+    state.activeCatPageId = catId;
+    el("mainContainer").classList.add("hidden");
+    el("sitePageContainer").classList.remove("hidden");
+    el("fabAddBtn").classList.add("hidden");
+
+    renderDrawerSites();
+    renderCategoryPageHeader(catId);
+    setSiteTab(state.siteTab || "schedule");
+
     if (state.unsubscribeSiteDrawings) state.unsubscribeSiteDrawings();
-    state.unsubscribeSiteDrawings = onSnapshot(query(collection(db, "events", evId, "drawings"), orderBy("createdAt", "desc")), (snap) => { state.siteDrawings = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteDrawings(); });
+    state.unsubscribeSiteDrawings = onSnapshot(
+      query(collection(db, "categories", catId, "drawings"), orderBy("createdAt", "desc")),
+      (snap) => {
+        state.siteDrawings = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderSiteDrawings();
+      }
+    );
+
     if (state.unsubscribeSiteReports) state.unsubscribeSiteReports();
-    state.unsubscribeSiteReports = onSnapshot(query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc")), (snap) => { state.siteReports = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteAlbum(); });
+    const catEvents = state.events.filter((ev) => ev.category === catId);
+    const reportsByEv = new Map();
+    const unsubs = [];
+
+    if (!catEvents.length) {
+      state.siteReports = [];
+      renderSiteAlbum();
+    } else {
+      catEvents.forEach((ev) => {
+        const u = onSnapshot(
+          query(collection(db, "events", ev.id, "reports"), orderBy("createdAt", "desc")),
+          (snap) => {
+            reportsByEv.set(ev.id, snap.docs.map((d) => ({ id: d.id, evTitle: eventDisplayTitle(ev), ...d.data() })));
+            state.siteReports = Array.from(reportsByEv.values()).flat();
+            renderSiteAlbum();
+          }
+        );
+        unsubs.push(u);
+      });
+    }
+    state.unsubscribeSiteReports = () => unsubs.forEach((u) => u());
   }
 
-  function renderSitePageHeader(ev) {
-    const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team), offs = offDaysOf(ev);
-    el("sitePageTitle").textContent = ev.title;
-    el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
-    el("siteSchedulePanel").innerHTML = `<div style="font-size:13px; line-height:1.8;"><div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div>${ev.subWork ? `<div><strong>中工事:</strong> ${esc(ev.subWork)}</div>` : ""}<div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div><div><strong>基本担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>${ev.note ? `<div style="margin-top:8px; padding:9px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}</div>`;
+  function renderCategoryPageHeader(catId) {
+    const cat = catOf(catId);
+    const color = cat.color || "#0f766e";
+    const catEvents = state.events
+      .filter((ev) => ev.category === catId)
+      .sort((a, b) => (a.startDate > b.startDate ? 1 : -1));
+
+    el("sitePageTitle").textContent = cat.name;
+    el("sitePageMeta").innerHTML = `
+      <span class="badge" style="background:${color}; color:${textColorFor(color)};">大工事</span>
+      <span class="badge">工程 ${catEvents.length}件</span>
+    `;
+
+    el("siteSchedulePanel").innerHTML = catEvents.length
+      ? catEvents.map((ev) => {
+          const workers = allEventWorkers(ev);
+          const offs = offDaysOf(ev);
+          return `
+            <div class="list-card" style="border-left-color:${eventColor(ev)}; margin-bottom:8px;" data-cat-ev="${ev.id}">
+              <div class="list-meta">
+                <span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span>
+                <span>タップで日報・詳細</span>
+              </div>
+              <div class="list-title">${esc(eventDisplayTitle(ev))}</div>
+              <div>
+                ${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}
+                ${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="empty">この大工事に登録されている工程（中工事）はまだありません。</div>`;
+
+    el("siteSchedulePanel").querySelectorAll("[data-cat-ev]").forEach((card) => {
+      card.onclick = () => openDetailModal(card.dataset.catEv);
+    });
   }
 
   function setSiteTab(tab) { state.siteTab = tab; el("siteTabSchedule").classList.toggle("active", tab === "schedule"); el("siteTabDrawings").classList.toggle("active", tab === "drawings"); el("siteTabAlbum").classList.toggle("active", tab === "album"); el("siteSchedulePanel").classList.toggle("hidden", tab !== "schedule"); el("siteDrawingsPanel").classList.toggle("hidden", tab !== "drawings"); el("siteAlbumPanel").classList.toggle("hidden", tab !== "album"); }
   el("siteTabSchedule").onclick = () => setSiteTab("schedule"); el("siteTabDrawings").onclick = () => setSiteTab("drawings"); el("siteTabAlbum").onclick = () => setSiteTab("album");
-  el("siteEditBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.sitePageId); if (ev) openEventModal(ev); };
-  el("siteOpenReportBtn").onclick = () => { if (state.sitePageId) openDetailModal(state.sitePageId); };
 
   function openPdfInNewTab(src, title = "図面") {
     if (!src) return;
@@ -923,11 +967,17 @@
       </div>`;
     }).join("");
     wrap.querySelectorAll("[data-open-dw]").forEach((btn) => { btn.onclick = () => openPdfInNewTab(btn.dataset.openDw, btn.dataset.openName); });
-    wrap.querySelectorAll("[data-del-dw]").forEach((btn) => { btn.onclick = async () => { if (confirm("この図面PDFを削除しますか？")) await deleteDoc(doc(db, "events", state.sitePageId, "drawings", btn.dataset.delDw)); }; });
+    wrap.querySelectorAll("[data-del-dw]").forEach((btn) => {
+      btn.onclick = async () => {
+        if (confirm("この図面PDFを削除しますか？") && state.activeCatPageId) {
+          await deleteDoc(doc(db, "categories", state.activeCatPageId, "drawings", btn.dataset.delDw));
+        }
+      };
+    });
   }
 
   el("drawingForm").onsubmit = async (e) => {
-    e.preventDefault(); if (!state.sitePageId) return;
+    e.preventDefault(); if (!state.activeCatPageId) return;
     const file = el("dwFile").files?.[0];
     if (!file) { alert("PDFファイルを選択してください。"); return; }
     if (file.size > 700 * 1024) { alert(`ファイルサイズが大きすぎます（${Math.round(file.size / 1024)}KB）。\n現在は700KB以下のPDFに対応しています。`); return; }
@@ -939,7 +989,7 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      await addDoc(collection(db, "events", state.sitePageId, "drawings"), {
+      await addDoc(collection(db, "categories", state.activeCatPageId, "drawings"), {
         title: el("dwTitle").value.trim(), fileName: file.name, fileSize: file.size, pdfData, createdAt: serverTimestamp()
       });
       el("dwTitle").value = ""; el("dwFile").value = "";
@@ -953,7 +1003,7 @@
       const imgs = photosOf(r); if (!imgs.length) return;
       const dt = r.createdAt?.toDate ? r.createdAt.toDate() : new Date(), dateKey = fmtDate(dt);
       if (!groups.has(dateKey)) groups.set(dateKey, []);
-      imgs.forEach((src) => groups.get(dateKey).push({ src, caption: `${r.author || "職人"}（${dt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}）${r.weather ? " " + r.weather : ""}${r.comment ? "\n" + r.comment : ""}` }));
+      imgs.forEach((src) => groups.get(dateKey).push({ src, caption: `${r.evTitle ? r.evTitle + " / " : ""}${r.author || "職人"}（${dt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}）${r.weather ? " " + r.weather : ""}${r.comment ? "\n" + r.comment : ""}` }));
     });
     if (!groups.size) { wrap.innerHTML = `<div class="empty">まだ日報の写真がありません。写真が投稿されると日付ごとに3枚横並びで表示されます。</div>`; return; }
     const sortedDates = Array.from(groups.keys()).sort((a, b) => (a < b ? 1 : -1));
@@ -1075,7 +1125,9 @@
       state.events = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       el("syncStatus").textContent = "同期中"; el("syncStatus").classList.remove("offline");
       render(); renderDrawerSites();
-      if (state.sitePageId) { const cur = state.events.find((x) => x.id === state.sitePageId); if (cur) renderSitePageHeader(cur); }
+      if (state.activeCatPageId && !el("sitePageContainer").classList.contains("hidden")) {
+        renderCategoryPageHeader(state.activeCatPageId);
+      }
       showDailyPopupIfNeeded();
       if (state.activeEventId && el("detailModal").classList.contains("open")) { const activeEv = state.events.find((x) => x.id === state.activeEventId); if (activeEv) updateDetailContent(activeEv); }
     }, () => { el("syncStatus").textContent = "接続エラー"; el("syncStatus").classList.add("offline"); });
@@ -1266,7 +1318,7 @@
 
   el("deleteEvBtn").onclick = async () => {
     const id = el("evId").value; if (!id || !confirm("この予定を削除しますか？")) return;
-    await deleteDoc(doc(db, "events", id)); el("eventModal").classList.remove("open"); if (state.sitePageId === id) el("goHomeBtn").onclick();
+    await deleteDoc(doc(db, "events", id)); el("eventModal").classList.remove("open");
   };
 
   function renderDetailDailyWorkers(ev) {
@@ -1355,7 +1407,11 @@
     });
   }
 
-  el("openSitePageFromModalBtn").onclick = () => { const id = state.activeEventId; el("detailModal").classList.remove("open"); if (id) openSitePage(id); };
+  el("openSitePageFromModalBtn").onclick = () => {
+    const ev = state.events.find((x) => x.id === state.activeEventId);
+    el("detailModal").classList.remove("open");
+    if (ev && ev.category !== "event") openCategoryPage(ev.category);
+  };
   el("editFromDetailBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return; el("detailModal").classList.remove("open"); openEventModal(ev); };
   el("reportForm").onsubmit = async (e) => {
     e.preventDefault(); if (!state.activeEventId) return;
@@ -1394,9 +1450,9 @@
   };
   el("todayBtn").onclick = () => { state.currentDate = new Date(); render(); };
 
-  // 左上の GLAMTERRACE ロゴを押すと月間・今日のページへ戻る
   document.querySelector(".brand").onclick = () => {
     state.sitePageId = null;
+    state.activeCatPageId = null;
     el("mainContainer").classList.remove("hidden");
     el("sitePageContainer").classList.add("hidden");
     el("fabAddBtn").classList.remove("hidden");
