@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>【管理者】glamterrace-calendar</title>
+  <title>【管理者】GLAMTERRACE カレンダー</title>
   <style>
     :root {
       --bg: #f4f6f8;
@@ -53,7 +53,6 @@
 
     .container { max-width: 1100px; margin: 0 auto; padding: 8px; }
 
-    /* コンパクトなツールバー（左：年月＋今日 / 右：月間・週間・リスト） */
     .toolbar-single {
       display: flex;
       justify-content: space-between;
@@ -79,7 +78,6 @@
     .view-tab { border: none; background: transparent; padding: 4px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .view-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-    /* プルダウン絞り込み（左右横並び） */
     .filter-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -99,7 +97,6 @@
       font-family: inherit;
     }
 
-    /* コンパクトな本日の現場バー（タップで開閉） */
     .today-bar {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -122,26 +119,26 @@
     .board-card-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
     .board-card-meta { display: flex; flex-wrap: wrap; gap: 3px; }
 
-    /* カレンダー（1画面に全週が収まる高さに最適化） */
+    /* カレンダー（画面いっぱいに大きく表示） */
     .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); touch-action: pan-y; }
-    .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; padding: 4px 0; }
+    .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; padding: 5px 0; }
     .cal-weekdays div:first-child { color: #dc2626; }
     .cal-weekdays div:last-child { color: #2563eb; }
     .cal-week-row { position: relative; border-bottom: 1px solid var(--border); }
     .cal-week-row:last-child { border-bottom: none; }
     .cal-week-bg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .cal-bg-cell { min-width: 0; min-height: 58px; border-right: 1px solid var(--border); padding: 2px 3px; cursor: pointer; background: var(--surface); }
-    .cal-week-row.is-weekly .cal-bg-cell { min-height: 150px; }
+    .cal-bg-cell { min-width: 0; min-height: 105px; border-right: 1px solid var(--border); padding: 3px 4px; cursor: pointer; background: var(--surface); }
+    .cal-week-row.is-weekly .cal-bg-cell { min-height: 220px; }
     .cal-bg-cell:last-child { border-right: none; }
     .cal-bg-cell.other-month { background: #f9fafb; opacity: 0.52; }
     .cal-bg-cell.today { background: #f0fdfa; }
-    .day-num { font-size: 11px; font-weight: 700; display: inline-flex; width: 19px; height: 19px; align-items: center; justify-content: center; border-radius: 50%; }
+    .day-num { font-size: 11px; font-weight: 700; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 50%; }
     .cal-bg-cell.today .day-num { background: var(--primary); color: #fff; }
-    .cal-week-events { position: absolute; top: 22px; left: 0; right: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0 1px; pointer-events: none; }
-    .event-span-bar { pointer-events: auto; font-size: 9.5px; line-height: 1.25; padding: 1px 4px; margin: 0 1px; border-radius: 4px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+    .cal-week-events { position: absolute; top: 24px; left: 0; right: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; padding: 0 1px; pointer-events: none; }
+    .event-span-bar { pointer-events: auto; font-size: 10px; line-height: 1.3; padding: 2px 4px; margin: 0 1px; border-radius: 4px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
     .event-span-bar.is-done { opacity: 0.55; text-decoration: line-through; }
     .cal-week-row.is-weekly .event-span-bar { font-size: 12px; padding: 5px 8px; }
-    .swipe-hint { text-align: center; font-size: 10px; color: var(--muted); padding: 3px 0; background: #f9fafb; border-top: 1px solid var(--border); }
+    .swipe-hint { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0; background: #f9fafb; border-top: 1px solid var(--border); }
 
     .list-wrap { display: flex; flex-direction: column; gap: 8px; }
     .list-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); border-left: 5px solid var(--primary); padding: 10px 12px; box-shadow: var(--shadow); cursor: pointer; }
@@ -257,7 +254,7 @@
 <header>
   <div class="header-top">
     <div class="brand">
-      <span>glamterrace</span>
+      <span>GLAMTERRACE</span>
       <span class="role-badge">管理者</span>
     </div>
     <div class="header-right">
@@ -273,9 +270,9 @@
     <div class="drawer-title">メニュー・現場ページ</div>
     <button id="closeMenuBtn" class="close-btn" type="button">×</button>
   </div>
-  <button id="goHomeBtn" class="drawer-item active" type="button"><span>🏠 全体カレンダー</span></button>
-  <button id="openCatManageFromDrawerBtn" class="drawer-item" type="button"><span>🗂 工事区分の管理・完工済み</span></button>
-  <button id="openWorkerManageFromDrawerBtn" class="drawer-item" type="button"><span>👷 職人の追加・管理</span></button>
+  <button id="goHomeBtn" class="drawer-item active" type="button"><span>全体カレンダー</span></button>
+  <button id="openCatManageFromDrawerBtn" class="drawer-item" type="button"><span>工事区分の管理・完工済み</span></button>
+  <button id="openWorkerManageFromDrawerBtn" class="drawer-item" type="button"><span>職人の追加・管理</span></button>
   <div class="drawer-section-label">各現場ページ（稼働中の区分）</div>
   <div id="drawerSitesList"></div>
   <div class="drawer-section-label">完工済み区分の現場</div>
@@ -283,7 +280,6 @@
 </aside>
 
 <div id="mainContainer" class="container">
-  <!-- 1行ツールバー：年月＋今日 ｜ 月間・週間・リスト -->
   <div class="toolbar-single">
     <div class="month-nav">
       <button id="prevNavBtn" class="btn btn-sm" type="button">◀</button>
@@ -298,7 +294,6 @@
     </div>
   </div>
 
-  <!-- プルダウン横並び：工事区分 ｜ 個人 -->
   <div class="filter-row">
     <div class="filter-select-wrap">
       <select id="categoryFilterSelect" class="filter-select" aria-label="工事区分で絞り込み"></select>
@@ -308,7 +303,6 @@
     </div>
   </div>
 
-  <!-- コンパクトな本日の現場バー（タップで詳細開閉） -->
   <div class="today-bar">
     <div id="todayBarToggle" class="today-bar-head">
       <span id="todayBoardHeading">本日の現場・イベント</span>
@@ -328,7 +322,6 @@
   <div id="listView" class="list-wrap hidden"></div>
 </div>
 
-<!-- 現場ページ -->
 <div id="sitePageContainer" class="container hidden">
   <div class="site-page-header">
     <div class="site-page-top">
@@ -361,7 +354,6 @@
 
 <button id="fabAddBtn" class="fab" type="button">＋ 予定を追加</button>
 
-<!-- 工事区分管理・完工済みモーダル -->
 <div id="catManageModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -386,7 +378,6 @@
   </div>
 </div>
 
-<!-- 職人管理モーダル -->
 <div id="workerManageModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -409,7 +400,6 @@
   </div>
 </div>
 
-<!-- 予定追加・編集モーダル -->
 <div id="eventModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -460,7 +450,6 @@
   </div>
 </div>
 
-<!-- 日ごとの担当職人編集モーダル -->
 <div id="dailyWorkerModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -476,7 +465,6 @@
   </div>
 </div>
 
-<!-- 詳細・写真日報モーダル -->
 <div id="detailModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-header">
@@ -567,7 +555,6 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  // パステル調メインの12色カラーパレット
   const COLOR_OPTIONS = [
     { color: "#93c5fd", label: "パステルブルー" },
     { color: "#6ee7b7", label: "ミント" },
@@ -638,19 +625,15 @@
   const isEventActiveOn = (ev, dStr) => ev.startDate <= dStr && ev.endDate >= dStr && !offDaysOf(ev).includes(dStr);
   const eventDisplayTitle = (ev) => ev.subWork ? `${ev.title}（${ev.subWork}）` : ev.title;
 
-  // 背景色に応じた読みやすい文字色（パステルは濃いグレー、濃色は白）
   function textColorFor(hex = "#93c5fd") {
     const h = hex.replace("#", "");
     if (h.length !== 6) return "#1f2937";
     const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-    const luma = (0.299 * r + 0.587 * g + 0.114 * b);
-    return luma > 155 ? "#1f2937" : "#ffffff";
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 155 ? "#1f2937" : "#ffffff";
   }
 
-  // 本日の現場バー開閉
   el("todayBarToggle").onclick = () => el("todayBoardGrid").classList.toggle("hidden");
 
-  // 天気取得
   async function fetchTodayWeather() {
     try {
       const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=35.925&longitude=139.485&current=weather_code,temperature_2m&timezone=Asia%2FTokyo");
@@ -666,7 +649,6 @@
     } catch { const sel = el("repWeather"); if (sel && sel.options[0].value === "取得中...") sel.value = "☀️ 晴れ"; }
   }
 
-  // 横フリック移動
   let touchStartX = 0, touchStartY = 0;
   el("calendarView").addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY; }, { passive: true });
   el("calendarView").addEventListener("touchend", (e) => {
@@ -674,7 +656,6 @@
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) el("nextNavBtn").click(); else el("prevNavBtn").click(); }
   }, { passive: true });
 
-  // 下書き自動保存＆全画面エディタ＆音声入力
   const draftKey = (evId) => `gt_draft_admin_${evId}`;
   function saveDraft() {
     if (!state.activeEventId) return;
@@ -710,7 +691,6 @@
     recognition.onerror = stopVoice; recognition.onend = stopVoice; recognition.start();
   };
 
-  // 工事区分（ドラッグ並べ替え・完工済み）
   function subscribeCategories() {
     onSnapshot(collection(db, "categories"), (snap) => {
       if (snap.empty) { state.categories = [...DEFAULT_CATEGORIES]; }
@@ -771,7 +751,6 @@
       </div>
     `).join("") : `<div class="empty">稼働中の区分はありません</div>`;
 
-    // ドラッグ＆ドロップで順番変更
     let dragId = null;
     activeWrap.querySelectorAll(".cat-manage-row").forEach((row) => {
       row.ondragstart = () => { dragId = row.dataset.catId; row.classList.add("dragging"); };
@@ -838,7 +817,6 @@
     el("newCatName").value = "";
   };
 
-  // 職人追加・管理（Firestore保存 & 職人アプリ反映チェック）
   function subscribeWorkers() {
     onSnapshot(collection(db, "workers"), (snap) => {
       if (snap.empty) { state.workers = [...DEFAULT_WORKERS]; }
@@ -1050,7 +1028,6 @@
     });
   }
 
-  // プルダウン式フィルター（横並び）
   function renderFilters() {
     const catSel = el("categoryFilterSelect"), wSel = el("workerFilterSelect");
     const activeCats = state.categories.filter((c) => !c.archived);
@@ -1058,7 +1035,7 @@
     catSel.innerHTML = [
       `<option value="all">工事区分：すべて</option>`,
       ...activeCats.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`),
-      ...(hasArchived ? [`<option value="__archived__">📦 完工済み区分</option>`] : [])
+      ...(hasArchived ? [`<option value="__archived__">完工済み区分</option>`] : [])
     ].join("");
     catSel.value = state.filterCategory;
     catSel.onchange = () => { state.filterCategory = catSel.value; render(); };
@@ -1124,7 +1101,7 @@
   function renderWeekRowHtml(weekDates, monthIndex, isWeekly) {
     const todayStr = fmtDate(new Date()), segs = assignRows(buildWeekSegments(weekDates, filteredEvents()));
     const maxRow = segs.reduce((m, s) => Math.max(m, s.row), 0);
-    const minHeight = isWeekly ? Math.max(150, 34 + maxRow * 28) : Math.max(58, 25 + maxRow * 16);
+    const minHeight = isWeekly ? Math.max(220, 38 + maxRow * 30) : Math.max(105, 28 + maxRow * 18);
     const bgHtml = weekDates.map((dStr) => { const d = parseDate(dStr); return `<div class="cal-bg-cell ${monthIndex !== null && d.getMonth() !== monthIndex ? "other-month" : ""} ${dStr === todayStr ? "today" : ""}" data-date="${dStr}" style="min-height:${minHeight}px"><div class="day-num">${d.getDate()}</div></div>`; }).join("");
     const evHtml = segs.map((s) => {
       const color = eventColor(s.ev), fg = textColorFor(color), isDone = s.ev.status === "done", prefix = isDone ? "✓ " : s.ev.status === "carryover" ? "→ " : "";
