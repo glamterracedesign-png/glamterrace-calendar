@@ -74,6 +74,7 @@
     .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
     .chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
     .chip.active { border-color: var(--primary); background: var(--primary-light); color: #115e59; }
+    .chip.archived { border-style: dashed; color: var(--muted); }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
     .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); touch-action: pan-y; }
@@ -120,8 +121,12 @@
     .drawing-title { font-size: 14px; font-weight: 700; }
     .drawing-meta { font-size: 11px; color: var(--muted); }
 
+    .daily-worker-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .daily-worker-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; font-size: 12px; }
+
     .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #f3f4f6; color: var(--text); margin-right: 4px; margin-top: 3px; }
     .badge-worker { background: #e0f2fe; color: #0369a1; }
+    .badge-sub { background: #ede9fe; color: #5b21b6; }
     .badge-done { background: var(--done-light); color: #166534; }
     .badge-carry { background: var(--warn-light); color: #92400e; }
     .badge-off { background: #fee2e2; color: #991b1b; }
@@ -190,8 +195,10 @@
     <button id="closeMenuBtn" class="close-btn" type="button">×</button>
   </div>
   <button id="goHomeBtn" class="drawer-item active" type="button"><span>🏠 全体カレンダー・本日の現場</span></button>
-  <div class="drawer-section-label">各現場ページ（工程表 / 図面 / アルバム）</div>
+  <div class="drawer-section-label">各現場ページ（稼働中）</div>
   <div id="drawerSitesList"></div>
+  <div class="drawer-section-label">完工済み区分の現場</div>
+  <div id="drawerArchivedSitesList"></div>
 </aside>
 
 <div id="mainContainer" class="container">
@@ -273,6 +280,11 @@
     </div>
 
     <div class="report-section">
+      <div style="font-weight:700; font-size:13px; margin-bottom:4px;">👥 日ごとの参加職人</div>
+      <div id="detailDailyWorkers" class="daily-worker-list"></div>
+    </div>
+
+    <div class="report-section">
       <div style="font-weight:700; font-size:14px; margin-bottom:8px;">📸 日報・写真報告</div>
       <div class="report-auto-info">
         <span>天気:</span>
@@ -302,7 +314,6 @@
   </div>
 </div>
 
-<!-- 全画面テキストエディタ（音声入力付き） -->
 <div id="fullscreenEditor" class="fullscreen-editor">
   <div class="editor-header">
     <div class="editor-title">日報コメント入力</div>
@@ -347,19 +358,19 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  const CATEGORIES = [
-    { id: "chura", name: "ちゅら", color: "#0284c7" },
-    { id: "paws", name: "パウズ", color: "#0f766e" },
-    { id: "ruins", name: "ルインズ", color: "#7c3aed" },
-    { id: "exterior", name: "一般外構", color: "#16a34a" },
-    { id: "event", name: "イベント", color: "#e11d48" }
+  const DEFAULT_CATEGORIES = [
+    { id: "chura", name: "ちゅら", color: "#0284c7", archived: false, order: 1 },
+    { id: "paws", name: "パウズ", color: "#0f766e", archived: false, order: 2 },
+    { id: "ruins", name: "ルインズ", color: "#7c3aed", archived: false, order: 3 },
+    { id: "exterior", name: "一般外構", color: "#16a34a", archived: false, order: 4 },
+    { id: "event", name: "イベント", color: "#e11d48", archived: false, order: 5 }
   ];
   const WORKERS = ["山口", "滝本", "佐々木", "藤井"];
 
   let state = {
-    view: "calendar", // デフォルトを月間表示に変更
-    sitePageId: null, siteTab: "schedule", currentDate: new Date(),
-    filterCategory: "all", filterWorker: "all", events: [],
+    view: "calendar", sitePageId: null, siteTab: "schedule", currentDate: new Date(),
+    filterCategory: "all", filterWorker: "all",
+    categories: [...DEFAULT_CATEGORIES], events: [],
     activeEventId: null, unsubscribeReports: null, unsubscribeSiteDrawings: null, unsubscribeSiteReports: null,
     siteDrawings: [], siteReports: [], popupShownThisLoad: false,
     weatherText: "☀️ 晴れ"
@@ -369,56 +380,47 @@
   const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const parseDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (dateStr, days) => { const dt = parseDate(dateStr); dt.setDate(dt.getDate() + days); return fmtDate(dt); };
-  const catOf = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES[0];
+  const catOf = (id) => state.categories.find((c) => c.id === id) || state.categories[0] || DEFAULT_CATEGORIES[0];
+  const isCatArchived = (catId) => Boolean(state.categories.find((c) => c.id === catId)?.archived);
   const eventColor = (ev) => ev.color || catOf(ev.category).color;
   const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const teamTokens = (team = "") => team ? team.split(/\s*[\/／,、]\s*/).map((s) => s.trim()).filter(Boolean) : [];
+  const workersOnDate = (ev, dStr) => {
+    const map = ev.dailyWorkers || {};
+    return Object.prototype.hasOwnProperty.call(map, dStr) ? map[dStr] : (ev.team || "");
+  };
+  const allEventWorkers = (ev) => {
+    const set = new Set(teamTokens(ev.team));
+    Object.values(ev.dailyWorkers || {}).forEach((str) => teamTokens(str).forEach((w) => set.add(w)));
+    return Array.from(set);
+  };
   const photosOf = (r) => Array.isArray(r.photos) ? r.photos : (r.photoData ? [r.photoData] : []);
   const offDaysOf = (ev) => Array.isArray(ev.offDays) ? ev.offDays : [];
   const isEventActiveOn = (ev, dStr) => ev.startDate <= dStr && ev.endDate >= dStr && !offDaysOf(ev).includes(dStr);
+  const eventDisplayTitle = (ev) => ev.subWork ? `${ev.title}（${ev.subWork}）` : ev.title;
 
-  // 当日の天気自動取得（川越市付近・Open-Meteo無料API）
   async function fetchTodayWeather() {
     try {
       const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=35.925&longitude=139.485&current=weather_code,temperature_2m&timezone=Asia%2FTokyo");
       const json = await res.json();
-      const code = json?.current?.weather_code;
-      const temp = json?.current?.temperature_2m;
+      const code = json?.current?.weather_code, temp = json?.current?.temperature_2m;
       let label = "☀️ 晴れ";
       if (code >= 71 && code <= 77) label = "❄️ 雪";
       else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) label = "🌧️ 雨";
       else if (code >= 1 && code <= 48) label = "⛅ 曇り";
       state.weatherText = temp !== undefined ? `${label} (${Math.round(temp)}℃)` : label;
       const sel = el("repWeather");
-      if (sel) {
-        const firstOpt = sel.options[0];
-        firstOpt.value = state.weatherText;
-        firstOpt.textContent = `${state.weatherText}（自動取得）`;
-        sel.value = state.weatherText;
-      }
-    } catch {
-      const sel = el("repWeather");
-      if (sel && sel.options[0].value === "取得中...") sel.value = "☀️ 晴れ";
-    }
+      if (sel) { sel.options[0].value = state.weatherText; sel.options[0].textContent = `${state.weatherText}（自動取得）`; sel.value = state.weatherText; }
+    } catch { const sel = el("repWeather"); if (sel && sel.options[0].value === "取得中...") sel.value = "☀️ 晴れ"; }
   }
 
-  // 横フリック（スワイプ）で月・週を移動
   let touchStartX = 0, touchStartY = 0;
-  const calWrap = el("calendarView");
-  calWrap.addEventListener("touchstart", (e) => {
-    touchStartX = e.changedTouches[0].screenX;
-    touchStartY = e.changedTouches[0].screenY;
-  }, { passive: true });
-  calWrap.addEventListener("touchend", (e) => {
-    const dx = e.changedTouches[0].screenX - touchStartX;
-    const dy = e.changedTouches[0].screenY - touchStartY;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0) el("nextNavBtn").click();
-      else el("prevNavBtn").click();
-    }
+  el("calendarView").addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; touchStartY = e.changedTouches[0].screenY; }, { passive: true });
+  el("calendarView").addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX, dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) el("nextNavBtn").click(); else el("prevNavBtn").click(); }
   }, { passive: true });
 
-  // 下書き自動保存
   const draftKey = (evId) => `gt_draft_worker_${evId}`;
   function saveDraft() {
     if (!state.activeEventId) return;
@@ -431,56 +433,40 @@
       if (!raw) { el("repComment").value = ""; el("draftStatus").textContent = ""; return; }
       const d = JSON.parse(raw);
       if (d.author && !el("repAuthor").value) el("repAuthor").value = d.author;
-      el("repComment").value = d.comment || "";
-      el("draftStatus").textContent = d.comment ? "前回の下書きを復元しました" : "";
+      el("repComment").value = d.comment || ""; el("draftStatus").textContent = d.comment ? "前回の下書きを復元しました" : "";
     } catch { el("repComment").value = ""; el("draftStatus").textContent = ""; }
   }
   el("repAuthor").oninput = saveDraft;
-
-  // 全画面テキストエディタ＆音声入力
-  el("repComment").onclick = () => {
-    el("editorTextarea").value = el("repComment").value;
-    el("fullscreenEditor").classList.add("open");
-    setTimeout(() => el("editorTextarea").focus(), 50);
-  };
+  el("repComment").onclick = () => { el("editorTextarea").value = el("repComment").value; el("fullscreenEditor").classList.add("open"); setTimeout(() => el("editorTextarea").focus(), 50); };
   el("editorTextarea").oninput = () => { el("repComment").value = el("editorTextarea").value; saveDraft(); };
-  el("closeEditorBtn").onclick = () => {
-    stopVoice();
-    el("repComment").value = el("editorTextarea").value;
-    saveDraft();
-    el("fullscreenEditor").classList.remove("open");
-  };
+  el("closeEditorBtn").onclick = () => { stopVoice(); el("repComment").value = el("editorTextarea").value; saveDraft(); el("fullscreenEditor").classList.remove("open"); };
 
   let recognition = null, isListening = false;
-  function stopVoice() {
-    if (recognition && isListening) { try { recognition.stop(); } catch {} }
-    isListening = false;
-    el("voiceInputBtn").classList.remove("listening");
-    el("voiceInputBtn").textContent = "🎤 音声入力";
-  }
+  function stopVoice() { if (recognition && isListening) { try { recognition.stop(); } catch {} } isListening = false; el("voiceInputBtn").classList.remove("listening"); el("voiceInputBtn").textContent = "🎤 音声入力"; }
   el("voiceInputBtn").onclick = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) { alert("このブラウザは音声入力に対応していません（Chromeをご利用ください）"); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert("このブラウザは音声入力に対応していません（Chromeをご利用ください）"); return; }
     if (isListening) { stopVoice(); return; }
-    recognition = new SpeechRecognition();
-    recognition.lang = "ja-JP";
-    recognition.continuous = true;
-    recognition.interimResults = false;
+    recognition = new SR(); recognition.lang = "ja-JP"; recognition.continuous = true; recognition.interimResults = false;
     recognition.onstart = () => { isListening = true; el("voiceInputBtn").classList.add("listening"); el("voiceInputBtn").textContent = "⏹ 停止"; };
     recognition.onresult = (event) => {
-      let transcript = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) { if (event.results[i].isFinal) transcript += event.results[i][0].transcript; }
-      if (transcript) {
-        const cur = el("editorTextarea").value;
-        el("editorTextarea").value = cur ? `${cur}${transcript}` : transcript;
-        el("repComment").value = el("editorTextarea").value;
-        saveDraft();
-      }
+      let t = ""; for (let i = event.resultIndex; i < event.results.length; i++) { if (event.results[i].isFinal) t += event.results[i][0].transcript; }
+      if (t) { const cur = el("editorTextarea").value; el("editorTextarea").value = cur ? `${cur}${t}` : t; el("repComment").value = el("editorTextarea").value; saveDraft(); }
     };
-    recognition.onerror = () => stopVoice();
-    recognition.onend = () => stopVoice();
-    recognition.start();
+    recognition.onerror = stopVoice; recognition.onend = stopVoice; recognition.start();
   };
+
+  function subscribeCategories() {
+    onSnapshot(collection(db, "categories"), (snap) => {
+      if (snap.empty) { state.categories = [...DEFAULT_CATEGORIES]; }
+      else {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+        state.categories = list;
+      }
+      renderFilters(); render(); renderDrawerSites();
+    });
+  }
 
   function openLightbox(src, caption = "") { el("lightboxImg").src = src; el("lightboxCaption").textContent = caption; el("lightbox").classList.add("open"); }
   function openDrawer() { el("drawerBackdrop").classList.add("open"); el("siteDrawer").classList.add("open"); }
@@ -491,10 +477,14 @@
 
   function renderDrawerSites() {
     el("goHomeBtn").classList.toggle("active", !state.sitePageId);
-    const wrap = el("drawerSitesList"), sitesOnly = state.events.filter((ev) => ev.category !== "event");
-    if (!sitesOnly.length) { wrap.innerHTML = `<div class="empty">現場がありません</div>`; return; }
-    wrap.innerHTML = sitesOnly.map((ev) => `<button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}"><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(ev.title)}</span><span class="drawer-item-sub" style="color:${eventColor(ev)}">${catOf(ev.category).name}</span></button>`).join("");
-    wrap.querySelectorAll("[data-site]").forEach((btn) => { btn.onclick = () => { openSitePage(btn.dataset.site); closeDrawer(); }; });
+    const activeWrap = el("drawerSitesList"), archWrap = el("drawerArchivedSitesList");
+    const sitesOnly = state.events.filter((ev) => ev.category !== "event");
+    const activeSites = sitesOnly.filter((ev) => !isCatArchived(ev.category));
+    const archSites = sitesOnly.filter((ev) => isCatArchived(ev.category));
+    const mkBtn = (ev) => `<button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}"><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(ev.title)}</span><span class="drawer-item-sub" style="color:${eventColor(ev)}">${esc(catOf(ev.category).name)}</span></button>`;
+    activeWrap.innerHTML = activeSites.length ? activeSites.map(mkBtn).join("") : `<div class="empty" style="padding:8px;">稼働中の現場はありません</div>`;
+    archWrap.innerHTML = archSites.length ? archSites.map(mkBtn).join("") : `<div class="empty" style="padding:8px;">完工済み区分の現場はありません</div>`;
+    document.querySelectorAll("[data-site]").forEach((btn) => { btn.onclick = () => { openSitePage(btn.dataset.site); closeDrawer(); }; });
   }
 
   function openSitePage(evId) {
@@ -510,8 +500,8 @@
   function renderSitePageHeader(ev) {
     const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team), offs = offDaysOf(ev);
     el("sitePageTitle").textContent = ev.title;
-    el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${ev.status === "done" ? `<span class="badge badge-done">✓ 完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
-    el("siteSchedulePanel").innerHTML = `<div style="font-size:14px; line-height:1.9;"><div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div><div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div><div><strong>担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>${ev.note ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}</div>`;
+    el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:#fff;">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${ev.status === "done" ? `<span class="badge badge-done">✓ 完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
+    el("siteSchedulePanel").innerHTML = `<div style="font-size:14px; line-height:1.9;"><div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div>${ev.subWork ? `<div><strong>中工事:</strong> ${esc(ev.subWork)}</div>` : ""}<div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div><div><strong>基本担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>${ev.note ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}</div>`;
   }
 
   function setSiteTab(tab) { state.siteTab = tab; el("siteTabSchedule").classList.toggle("active", tab === "schedule"); el("siteTabDrawings").classList.toggle("active", tab === "drawings"); el("siteTabAlbum").classList.toggle("active", tab === "album"); el("siteSchedulePanel").classList.toggle("hidden", tab !== "schedule"); el("siteDrawingsPanel").classList.toggle("hidden", tab !== "drawings"); el("siteAlbumPanel").classList.toggle("hidden", tab !== "album"); }
@@ -546,8 +536,8 @@
     const todayStr = fmtDate(new Date()), todays = state.events.filter((ev) => isEventActiveOn(ev, todayStr));
     el("dailyPopupTitle").textContent = `本日の現場・イベント（${todayStr}）`;
     el("dailyPopupList").innerHTML = !todays.length ? `<div class="empty">本日の予定はありません。</div>` : todays.map((ev) => {
-      const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team);
-      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ""}${esc(ev.title)}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+      const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, todayStr));
+      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ""}${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${esc(c.name)}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
     }).join("");
     el("hideTodayCheckbox").checked = false; el("dailyPopupModal").classList.add("open");
   }
@@ -573,7 +563,14 @@
   function renderFilters() {
     el("workerFilters").innerHTML = [`<button class="chip ${state.filterWorker === "all" ? "active" : ""}" data-w="all">全員</button>`, ...WORKERS.map((w) => `<button class="chip ${state.filterWorker === w ? "active" : ""}" data-w="${esc(w)}">${esc(w)}</button>`)].join("");
     el("workerFilters").querySelectorAll(".chip").forEach((btn) => { btn.onclick = () => { state.filterWorker = btn.dataset.w; renderFilters(); render(); }; });
-    el("categoryFilters").innerHTML = [`<button class="chip ${state.filterCategory === "all" ? "active" : ""}" data-cat="all">すべて</button>`, ...CATEGORIES.map((c) => `<button class="chip ${state.filterCategory === c.id ? "active" : ""}" data-cat="${c.id}"><span class="dot" style="background:${c.color}"></span>${c.name}</button>`)].join("");
+
+    const activeCats = state.categories.filter((c) => !c.archived);
+    const hasArchived = state.categories.some((c) => c.archived);
+    el("categoryFilters").innerHTML = [
+      `<button class="chip ${state.filterCategory === "all" ? "active" : ""}" data-cat="all">すべて</button>`,
+      ...activeCats.map((c) => `<button class="chip ${state.filterCategory === c.id ? "active" : ""}" data-cat="${esc(c.id)}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`),
+      ...(hasArchived ? [`<button class="chip archived ${state.filterCategory === "__archived__" ? "active" : ""}" data-cat="__archived__">📦 完工済み区分</button>`] : [])
+    ].join("");
     el("categoryFilters").querySelectorAll(".chip").forEach((btn) => { btn.onclick = () => { state.filterCategory = btn.dataset.cat; renderFilters(); render(); }; });
   }
 
@@ -588,7 +585,18 @@
     }, () => { el("syncStatus").textContent = "接続エラー"; el("syncStatus").classList.add("offline"); });
   }
 
-  function filteredEvents() { return state.events.filter((ev) => (state.filterCategory === "all" || ev.category === state.filterCategory) && (state.filterWorker === "all" || teamTokens(ev.team).includes(state.filterWorker))); }
+  function filteredEvents() {
+    return state.events.filter((ev) => {
+      const archived = isCatArchived(ev.category);
+      const catOk = state.filterCategory === "__archived__"
+        ? archived
+        : state.filterCategory === "all"
+          ? !archived
+          : ev.category === state.filterCategory;
+      const workerOk = state.filterWorker === "all" || allEventWorkers(ev).includes(state.filterWorker);
+      return catOk && workerOk;
+    });
+  }
 
   function renderTodayBoard() {
     const todayStr = fmtDate(new Date()); el("todayBoardHeading").textContent = `本日の現場・イベント（${todayStr}）`;
@@ -597,8 +605,8 @@
     const grid = el("todayBoardGrid");
     if (!todays.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:10px;">該当する本日の予定はありません。</div>`; return; }
     grid.innerHTML = todays.map((ev) => {
-      const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team);
-      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ev.status === "carryover" ? "→ " : ""}${esc(ev.title)}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${ev.status === "done" ? `<span class="badge badge-done">完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+      const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, todayStr));
+      return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ev.status === "carryover" ? "→ " : ""}${esc(eventDisplayTitle(ev))}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${esc(c.name)}</span>${ev.status === "done" ? `<span class="badge badge-done">完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
     }).join("");
     grid.querySelectorAll(".board-card").forEach((card) => { card.onclick = () => openDetailModal(card.dataset.ev); });
   }
@@ -625,8 +633,9 @@
     const bgHtml = weekDates.map((dStr) => { const d = parseDate(dStr); return `<div class="cal-bg-cell ${monthIndex !== null && d.getMonth() !== monthIndex ? "other-month" : ""} ${dStr === todayStr ? "today" : ""}" style="min-height:${minHeight}px"><div class="day-num">${d.getDate()}</div></div>`; }).join("");
     const evHtml = segs.map((s) => {
       const color = eventColor(s.ev), isDone = s.ev.status === "done", prefix = isDone ? "✓ " : s.ev.status === "carryover" ? "→ " : "";
-      const label = isWeekly && s.ev.team ? `${prefix}${s.ev.title} (${s.ev.team})` : `${prefix}${s.ev.title}`;
-      return `<div class="event-span-bar ${isDone ? "is-done" : ""}" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color};" data-ev="${s.ev.id}" title="${esc(s.ev.title)}">${esc(label)}</div>`;
+      const titleText = eventDisplayTitle(s.ev);
+      const label = isWeekly && s.ev.team ? `${prefix}${titleText} (${s.ev.team})` : `${prefix}${titleText}`;
+      return `<div class="event-span-bar ${isDone ? "is-done" : ""}" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
     }).join("");
     return `<div class="cal-week-row ${isWeekly ? "is-weekly" : ""}"><div class="cal-week-bg">${bgHtml}</div><div class="cal-week-events">${evHtml}</div></div>`;
   }
@@ -652,36 +661,53 @@
       for (let w = 0; w < 6; w++) { const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); wd.push(fmtDate(d)); } html += renderWeekRowHtml(wd, m, false); }
       el("calGrid").innerHTML = html; el("calGrid").querySelectorAll(".event-span-bar").forEach((bar) => { bar.onclick = () => openDetailModal(bar.dataset.ev); });
     } else {
-      // 工事一覧（リスト）には「イベント」区分を表示しない
       const wrap = el("listView"), list = filteredEvents().filter((ev) => ev.category !== "event");
       if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている工事予定はありません。</div>`; return; }
       wrap.innerHTML = list.map((ev) => {
-        const c = catOf(ev.category), color = eventColor(ev), offs = offDaysOf(ev), workers = teamTokens(ev.team);
-        return `<div class="list-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="list-meta"><span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span><span>${c.name}</span></div><div class="list-title">${esc(ev.title)}</div><div>${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
+        const c = catOf(ev.category), color = eventColor(ev), offs = offDaysOf(ev), workers = allEventWorkers(ev);
+        return `<div class="list-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="list-meta"><span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span><span>${esc(c.name)}</span></div><div class="list-title">${esc(eventDisplayTitle(ev))}</div><div>${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
       }).join("");
       wrap.querySelectorAll(".list-card").forEach((card) => { card.onclick = () => openDetailModal(card.dataset.ev); });
     }
   }
 
+  function renderDetailDailyWorkers(ev) {
+    const wrap = el("detailDailyWorkers");
+    const cur = parseDate(ev.startDate), endDt = parseDate(ev.endDate), offs = offDaysOf(ev);
+    let rows = "", safety = 0;
+    while (cur <= endDt && safety < 60) {
+      const dStr = fmtDate(cur);
+      if (!offs.includes(dStr)) {
+        const wStr = workersOnDate(ev, dStr);
+        rows += `<div class="daily-worker-row"><span style="font-weight:700;">${dStr.slice(5)}</span><span style="color:#0369a1; font-weight:600;">${wStr ? esc(wStr) : "未設定"}</span></div>`;
+      }
+      cur.setDate(cur.getDate() + 1); safety++;
+    }
+    wrap.innerHTML = rows || `<div class="empty" style="padding:8px;">稼働日がありません</div>`;
+  }
+
   function updateDetailContent(ev) {
-    const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team), offs = offDaysOf(ev);
+    const c = catOf(ev.category), color = eventColor(ev), todayStr = fmtDate(new Date());
+    const todayWorkersStr = workersOnDate(ev, todayStr), workers = teamTokens(ev.team), offs = offDaysOf(ev);
     el("detailTitle").textContent = ev.title;
     el("detailBody").innerHTML = `<div style="font-size:13px; color:#374151; line-height:1.7;">
       <div><strong>期間:</strong> ${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</div>
-      <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}</div>
+      <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:#fff;">${esc(c.name)}</span>${ev.subWork ? `<span class="badge badge-sub">${esc(ev.subWork)}</span>` : ""}${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}</div>
       ${offs.length ? `<div><strong>休工日:</strong> <span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span></div>` : ""}
-      ${workers.length ? `<div><strong>担当職人:</strong> ${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div>` : ""}
+      ${workers.length ? `<div><strong>基本担当:</strong> ${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div>` : ""}
       ${ev.note ? `<div style="margin-top:6px; padding:8px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}
     </div>`;
     el("toggleDoneBtn").textContent = ev.status === "done" ? "↺ 未完了に戻す" : "✓ 工程完了";
     el("toggleDoneBtn").className = ev.status === "done" ? "btn" : "btn btn-done";
-    el("repWorkersAuto").textContent = `職人: ${ev.team || "未設定"}`;
+    el("repWorkersAuto").textContent = `職人: ${todayWorkersStr || "未設定"}`;
+    renderDetailDailyWorkers(ev);
   }
 
   function openDetailModal(evId) {
     const ev = state.events.find((x) => x.id === evId); if (!ev) return;
     state.activeEventId = evId; updateDetailContent(ev); loadDraft(evId);
-    if (!el("repAuthor").value && ev.team) el("repAuthor").value = ev.team;
+    const todayWorkers = workersOnDate(ev, fmtDate(new Date()));
+    if (!el("repAuthor").value && todayWorkers) el("repAuthor").value = todayWorkers;
     el("detailModal").classList.add("open");
     if (state.unsubscribeReports) state.unsubscribeReports();
     state.unsubscribeReports = onSnapshot(query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc")), (snap) => {
@@ -701,13 +727,13 @@
     const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
     const nextStatus = ev.status === "done" ? "active" : "done";
     await setDoc(doc(db, "events", ev.id), { status: nextStatus, updatedAt: serverTimestamp() }, { merge: true });
-    if (nextStatus === "done") await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "職人", weather: el("repWeather").value, workers: ev.team || "", comment: "【工程完了】この工程を完了として記録しました。", photos: [], createdAt: serverTimestamp() });
+    if (nextStatus === "done") await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "職人", weather: el("repWeather").value, workers: workersOnDate(ev, fmtDate(new Date())), comment: "【工程完了】この工程を完了として記録しました。", photos: [], createdAt: serverTimestamp() });
   };
   el("carryOverBtn").onclick = async () => {
     const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
     const newEnd = addDays(ev.endDate, 1); if (!confirm(`完工日を ${newEnd} まで1日延長して「引継ぎ」にしますか？`)) return;
     await setDoc(doc(db, "events", ev.id), { endDate: newEnd, status: "carryover", updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "職人", weather: el("repWeather").value, workers: ev.team || "", comment: `【翌日引継ぎ】完工日を ${ev.endDate} → ${newEnd} に延長しました。`, photos: [], createdAt: serverTimestamp() });
+    await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "職人", weather: el("repWeather").value, workers: workersOnDate(ev, fmtDate(new Date())), comment: `【翌日引継ぎ】完工日を ${ev.endDate} → ${newEnd} に延長しました。`, photos: [], createdAt: serverTimestamp() });
   };
   el("reportForm").onsubmit = async (e) => {
     e.preventDefault(); if (!state.activeEventId) return;
@@ -719,7 +745,7 @@
       await addDoc(collection(db, "events", state.activeEventId, "reports"), {
         author: el("repAuthor").value.trim(),
         weather: el("repWeather").value,
-        workers: ev?.team || "",
+        workers: ev ? workersOnDate(ev, fmtDate(new Date())) : "",
         comment: el("repComment").value.trim(),
         photos,
         createdAt: serverTimestamp()
@@ -738,7 +764,7 @@
   document.querySelectorAll("[data-close]").forEach((btn) => { btn.onclick = () => el(btn.dataset.close).classList.remove("open"); });
   el("lightbox").onclick = () => el("lightbox").classList.remove("open");
 
-  renderFilters(); fetchTodayWeather(); subscribeEvents();
+  renderFilters(); fetchTodayWeather(); subscribeCategories(); subscribeEvents();
 </script>
 </body>
 </html>
