@@ -75,7 +75,6 @@
     .board-card-title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
     .board-card-meta { display: flex; flex-wrap: wrap; gap: 3px; }
 
-    /* カレンダー（祝日は日付の右・イベントはセル最下部固定） */
     .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); touch-action: pan-y; }
     .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; padding: 5px 0; }
     .cal-weekdays div:first-child { color: #dc2626; }
@@ -102,7 +101,6 @@
     .cal-week-row.is-weekly .event-span-bar { font-size: 12px; padding: 5px 8px; }
     .swipe-hint { text-align: center; font-size: 10px; color: var(--muted); padding: 4px 0; background: #f9fafb; border-top: 1px solid var(--border); }
 
-    /* 日間ビュー */
     .day-view-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); touch-action: pan-y; }
     .day-view-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
     .day-view-date { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
@@ -302,10 +300,13 @@
   <div id="siteSchedulePanel" class="site-panel"></div>
   <div id="siteDrawingsPanel" class="site-panel hidden">
     <form id="drawingForm" style="margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
-      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📄 図面PDFを添付（リンク登録）</div>
+      <div style="font-size:13px; font-weight:700; margin-bottom:8px;">📄 図面PDFを添付（ファイル選択）</div>
       <div class="form-group"><input id="dwTitle" class="form-control" required placeholder="図面名（例：配置図・平面図 Ver.2）" /></div>
-      <div class="form-group"><input id="dwUrl" type="url" class="form-control" required placeholder="PDFのURL（Googleドライブ共有リンク等）" /></div>
-      <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">図面を追加</button>
+      <div class="form-group">
+        <input id="dwFile" type="file" accept="application/pdf,.pdf" class="form-control" required />
+        <div style="font-size:11px; color:var(--muted); margin-top:4px;">※PDFファイル（約700KB以下）をそのまま添付できます。</div>
+      </div>
+      <button id="dwSubmitBtn" type="submit" class="btn btn-primary btn-sm" style="width:100%;">PDFを添付して追加</button>
     </form>
     <div id="siteDrawingsList"></div>
   </div>
@@ -602,7 +603,6 @@
     return (0.299 * r + 0.587 * g + 0.114 * b) > 155 ? "#1f2937" : "#ffffff";
   }
 
-  // イベント区分選択時のフォーム切り替え
   function syncEventFormFields() {
     const isEv = el("evCategory").value === "event";
     el("subWorkGroup").classList.toggle("hidden", isEv);
@@ -630,7 +630,6 @@
     } catch { const sel = el("repWeather"); if (sel && sel.options[0].value === "取得中...") sel.value = "☀️ 晴れ"; }
   }
 
-  // 横フリック（月間・週間・日間）
   function attachSwipe(node) {
     let startX = 0, startY = 0;
     node.addEventListener("touchstart", (e) => { startX = e.changedTouches[0].screenX; startY = e.changedTouches[0].screenY; }, { passive: true });
@@ -691,10 +690,7 @@
     const prevVal = el("evCategory").value;
     el("evCategory").innerHTML = list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
     if (list.some((c) => c.id === prevVal)) el("evCategory").value = prevVal;
-    el("evCategory").onchange = () => {
-      setSelectedColor(catOf(el("evCategory").value).color);
-      syncEventFormFields();
-    };
+    el("evCategory").onchange = () => { setSelectedColor(catOf(el("evCategory").value).color); syncEventFormFields(); };
   }
 
   function initNewCatColorPalette() {
@@ -848,16 +844,62 @@
   el("siteEditBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.sitePageId); if (ev) openEventModal(ev); };
   el("siteOpenReportBtn").onclick = () => { if (state.sitePageId) openDetailModal(state.sitePageId); };
 
+  function openPdfInNewTab(src, title = "図面") {
+    if (!src) return;
+    if (src.startsWith("data:application/pdf")) {
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(`<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>body,html{margin:0;padding:0;height:100%;overflow:hidden;}</style></head><body><iframe src="${src}" style="width:100%;height:100%;border:none;"></iframe></body></html>`);
+        win.document.close();
+      } else {
+        alert("ポップアップがブロックされました。許可してから再度お試しください。");
+      }
+    } else {
+      window.open(src, "_blank", "noopener,noreferrer");
+    }
+  }
+
   function renderSiteDrawings() {
     const wrap = el("siteDrawingsList");
     if (!state.siteDrawings.length) { wrap.innerHTML = `<div class="empty">登録されているPDF図面はまだありません。</div>`; return; }
-    wrap.innerHTML = state.siteDrawings.map((d) => `<div class="drawing-card"><div class="drawing-info"><div class="drawing-title">📄 ${esc(d.title)}</div><div class="drawing-meta">登録日: ${d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : ""}</div></div><div class="drawing-actions"><a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">開く</a><button type="button" class="btn btn-danger btn-sm" data-del-dw="${d.id}">削除</button></div></div>`).join("");
-    wrap.querySelectorAll("[data-del-dw]").forEach((btn) => { btn.onclick = async () => { if (confirm("この図面リンクを削除しますか？")) await deleteDoc(doc(db, "events", state.sitePageId, "drawings", btn.dataset.delDw)); }; });
+    wrap.innerHTML = state.siteDrawings.map((d) => {
+      const dateStr = d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : "";
+      const href = d.pdfData || d.url || "";
+      const sizeStr = d.fileSize ? ` / ${Math.round(d.fileSize / 1024)}KB` : "";
+      return `<div class="drawing-card">
+        <div class="drawing-info">
+          <div class="drawing-title">📄 ${esc(d.title)}</div>
+          <div class="drawing-meta">登録日: ${dateStr}${sizeStr}</div>
+        </div>
+        <div class="drawing-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-open-dw="${esc(href)}" data-open-name="${esc(d.title)}">開く</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-dw="${d.id}">削除</button>
+        </div>
+      </div>`;
+    }).join("");
+    wrap.querySelectorAll("[data-open-dw]").forEach((btn) => { btn.onclick = () => openPdfInNewTab(btn.dataset.openDw, btn.dataset.openName); });
+    wrap.querySelectorAll("[data-del-dw]").forEach((btn) => { btn.onclick = async () => { if (confirm("この図面PDFを削除しますか？")) await deleteDoc(doc(db, "events", state.sitePageId, "drawings", btn.dataset.delDw)); }; });
   }
+
   el("drawingForm").onsubmit = async (e) => {
     e.preventDefault(); if (!state.sitePageId) return;
-    await addDoc(collection(db, "events", state.sitePageId, "drawings"), { title: el("dwTitle").value.trim(), url: el("dwUrl").value.trim(), createdAt: serverTimestamp() });
-    el("dwTitle").value = ""; el("dwUrl").value = "";
+    const file = el("dwFile").files?.[0];
+    if (!file) { alert("PDFファイルを選択してください。"); return; }
+    if (file.size > 700 * 1024) { alert(`ファイルサイズが大きすぎます（${Math.round(file.size / 1024)}KB）。\n現在は700KB以下のPDFに対応しています。`); return; }
+    const btn = el("dwSubmitBtn"); btn.disabled = true; btn.textContent = "添付中...";
+    try {
+      const pdfData = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      await addDoc(collection(db, "events", state.sitePageId, "drawings"), {
+        title: el("dwTitle").value.trim(), fileName: file.name, fileSize: file.size, pdfData, createdAt: serverTimestamp()
+      });
+      el("dwTitle").value = ""; el("dwFile").value = "";
+    } catch (err) { alert("PDFの添付に失敗しました: " + err.message); }
+    finally { btn.disabled = false; btn.textContent = "PDFを添付して追加"; }
   };
 
   function renderSiteAlbum() {
@@ -1059,7 +1101,7 @@
     const makeBar = (s) => {
       const color = eventColor(s.ev), fg = textColorFor(color), titleText = eventDisplayTitle(s.ev);
       const label = isWeekly && s.ev.category !== "event" && s.ev.team ? `${titleText} (${s.ev.team})` : titleText;
-      return `<div class="event-span-bar" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
+      return `<div class="event-span-bar" style="grid-column:${s.startCol} /${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
     };
 
     return `<div class="cal-week-row ${isWeekly ? "is-weekly" : ""}">
@@ -1074,46 +1116,29 @@
     grid.querySelectorAll(".cal-bg-cell").forEach((cell) => { cell.onclick = () => openDayView(cell.dataset.date); });
   }
 
-  function openDayView(dateStr) {
-    state.currentDate = parseDate(dateStr);
-    setTab("day");
-  }
+  function openDayView(dateStr) { state.currentDate = parseDate(dateStr); setTab("day"); }
 
   function renderDayView() {
-    const dStr = fmtDate(state.currentDate);
-    const dowLabels = ["日","月","火","水","木","金","土"];
-    const dow = state.currentDate.getDay();
-    const holidayName = JP_HOLIDAYS[dStr] || "";
+    const dStr = fmtDate(state.currentDate), dowLabels = ["日","月","火","水","木","金","土"], dow = state.currentDate.getDay(), holidayName = JP_HOLIDAYS[dStr] || "";
     const items = filteredEvents().filter((ev) => isEventActiveOn(ev, dStr));
-    const works = items.filter((ev) => ev.category !== "event");
-    const events = items.filter((ev) => ev.category === "event");
-
+    const works = items.filter((ev) => ev.category !== "event"), events = items.filter((ev) => ev.category === "event");
     const wrap = el("dayView");
     wrap.innerHTML = `
       <div class="day-view-header">
         <div class="day-view-date" style="color:${dow === 0 || holidayName ? '#dc2626' : dow === 6 ? '#2563eb' : 'inherit'}">
-          <span>${dStr}（${dowLabels[dow]}）</span>
-          ${holidayName ? `<span class="badge badge-off">${esc(holidayName)}</span>` : ""}
+          <span>${dStr}（${dowLabels[dow]}）</span>${holidayName ? `<span class="badge badge-off">${esc(holidayName)}</span>` : ""}
         </div>
         <button id="dayAddEventBtn" type="button" class="btn btn-primary btn-sm">＋ この日に予定を追加</button>
       </div>
       <div class="day-view-section-title">工事・現場（${works.length}件）</div>
       ${works.length ? works.map((ev) => {
         const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(workersOnDate(ev, dStr));
-        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}">
-          <div class="list-meta"><span>${esc(c.name)}</span><span>タップで日報・詳細</span></div>
-          <div class="list-title">${esc(eventDisplayTitle(ev))}</div>
-          <div>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div>
-        </div>`;
+        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}"><div class="list-meta"><span>${esc(c.name)}</span><span>タップで日報・詳細</span></div><div class="list-title">${esc(eventDisplayTitle(ev))}</div><div>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
       }).join("") : `<div class="empty">この日の工事予定はありません。</div>`}
       <div class="day-view-section-title">イベント（${events.length}件）</div>
       ${events.length ? events.map((ev) => {
         const color = eventColor(ev);
-        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}">
-          <div class="list-meta"><span>イベント</span><span>タップで詳細</span></div>
-          <div class="list-title">${esc(ev.title)}</div>
-          ${ev.eventDetail ? `<div style="font-size:12px; color:#374151; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : ""}
-        </div>`;
+        return `<div class="list-card" style="border-left-color:${color}; margin-bottom:8px;" data-ev="${ev.id}"><div class="list-meta"><span>イベント</span><span>タップで詳細</span></div><div class="list-title">${esc(ev.title)}</div>${ev.eventDetail ? `<div style="font-size:12px; color:#374151; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : ""}</div>`;
       }).join("") : `<div class="empty">この日のイベントはありません。</div>`}
     `;
     el("dayAddEventBtn").onclick = () => openEventModal(null, dStr);
@@ -1127,9 +1152,8 @@
       const sun = new Date(state.currentDate); sun.setDate(sun.getDate() - sun.getDay());
       const sat = new Date(sun); sat.setDate(sun.getDate() + 6);
       el("navTitle").textContent = `${sun.getMonth() + 1}/${sun.getDate()}〜${sat.getMonth() + 1}/${sat.getDate()}`;
-    } else if (state.view === "day") {
-      el("navTitle").textContent = `${m + 1}/${state.currentDate.getDate()}`;
-    } else el("navTitle").textContent = `${y}年${m + 1}月`;
+    } else if (state.view === "day") el("navTitle").textContent = `${m + 1}/${state.currentDate.getDate()}`;
+    else el("navTitle").textContent = `${y}年${m + 1}月`;
 
     el("calendarView").classList.toggle("hidden", !(state.view === "calendar" || state.view === "week"));
     el("dayView").classList.toggle("hidden", state.view !== "day");
@@ -1137,8 +1161,7 @@
 
     if (state.view === "calendar") {
       const first = new Date(y, m, 1), start = new Date(first); start.setDate(1 - first.getDay());
-      const lastDay = new Date(y, m + 1, 0).getDate();
-      const weeksNeeded = Math.ceil((first.getDay() + lastDay) / 7);
+      const lastDay = new Date(y, m + 1, 0).getDate(), weeksNeeded = Math.ceil((first.getDay() + lastDay) / 7);
       let html = "";
       for (let w = 0; w < weeksNeeded; w++) {
         const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); wd.push(fmtDate(d)); }
@@ -1149,9 +1172,8 @@
       const sun = new Date(state.currentDate); sun.setDate(sun.getDate() - sun.getDay());
       const wd = []; for (let i = 0; i < 7; i++) { const d = new Date(sun); d.setDate(sun.getDate() + i); wd.push(fmtDate(d)); }
       el("calGrid").innerHTML = renderWeekRowHtml(wd, null, true); bindGridEvents(el("calGrid"));
-    } else if (state.view === "day") {
-      renderDayView();
-    } else {
+    } else if (state.view === "day") renderDayView();
+    else {
       const wrap = el("listView"), list = filteredEvents().filter((ev) => ev.category !== "event");
       if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている工事予定はありません。</div>`; return; }
       wrap.innerHTML = list.map((ev) => {
@@ -1186,14 +1208,10 @@
     let endDate = el("evEnd").value; if (endDate < startDate) endDate = startDate;
     const offDays = isEv ? [] : Array.from(state.selectedOffDays).filter((d) => d >= startDate && d <= endDate).sort();
     const data = {
-      title: el("evTitle").value.trim(),
-      subWork: isEv ? "" : el("evSubWork").value.trim(),
-      startDate, endDate, offDays, category: catId,
-      color: el("evColor").value || catOf(catId).color,
-      team: isEv ? "" : buildTeamString(),
-      note: isEv ? "" : el("evNote").value.trim(),
-      eventDetail: isEv ? el("evEventDetail").value.trim() : "",
-      updatedAt: serverTimestamp()
+      title: el("evTitle").value.trim(), subWork: isEv ? "" : el("evSubWork").value.trim(),
+      startDate, endDate, offDays, category: catId, color: el("evColor").value || catOf(catId).color,
+      team: isEv ? "" : buildTeamString(), note: isEv ? "" : el("evNote").value.trim(),
+      eventDetail: isEv ? el("evEventDetail").value.trim() : "", updatedAt: serverTimestamp()
     };
     try {
       if (id) await setDoc(doc(db, "events", id), data, { merge: true }); else await addDoc(collection(db, "events"), { ...data, status: "active" });
@@ -1254,8 +1272,7 @@
     if (isEv) {
       el("detailBody").innerHTML = `<div style="font-size:13px; color:#374151; line-height:1.7;">
         <div><strong>期間:</strong> ${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</div>
-        <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span></div>
-        ${ev.eventDetail ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : `<div style="margin-top:8px; color:var(--muted);">詳細メモは未登録です。</div>`}
+        <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span></div>${ev.eventDetail ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : `<div style="margin-top:8px; color:var(--muted);">詳細メモは未登録です。</div>`}
       </div>`;
       return;
     }
