@@ -31,14 +31,7 @@
       padding-bottom: 84px;
     }
 
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      padding: 10px 12px;
-    }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; padding: 10px 12px; }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; max-width: 1100px; margin: 0 auto; }
     .brand { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: var(--primary); white-space: nowrap; }
     .header-right { display: flex; align-items: center; gap: 8px; }
@@ -47,7 +40,6 @@
     .sync-badge.offline { background: #fee2e2; color: #991b1b; }
     .menu-btn { border: 1px solid var(--border); background: var(--surface); width: 36px; height: 34px; border-radius: 8px; font-size: 20px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--text); }
 
-    /* サイドドロワー（三本線メニュー） */
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 120; display: none; }
     .drawer-backdrop.open { display: block; }
     .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(320px, 86vw); background: var(--surface); z-index: 130; padding: 16px; overflow-y: auto; box-shadow: -6px 0 24px rgba(0,0,0,0.18); transform: translateX(100%); transition: transform 0.2s ease; }
@@ -73,13 +65,15 @@
     .month-nav { display: flex; align-items: center; gap: 6px; }
     .month-title { font-size: 16px; font-weight: 700; min-width: 112px; text-align: center; white-space: nowrap; }
 
-    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-done { background: var(--done); color: #fff; border-color: var(--done); }
     .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
     .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
     .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-mic.listening { background: #dc2626; color: #fff; border-color: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
 
     .view-tabs { display: flex; gap: 3px; background: #e5e7eb; padding: 3px; border-radius: 8px; overflow-x: auto; }
     .view-tab { border: none; background: transparent; padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
@@ -91,7 +85,7 @@
     .chip.active { border-color: var(--primary); background: var(--primary-light); color: #115e59; }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-    .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); }
+    .cal-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); touch-action: pan-y; }
     .cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: #f9fafb; border-bottom: 1px solid var(--border); text-align: center; font-size: 12px; font-weight: 700; padding: 7px 0; }
     .cal-weekdays div:first-child { color: #dc2626; }
     .cal-weekdays div:last-child { color: #2563eb; }
@@ -109,6 +103,7 @@
     .event-span-bar { pointer-events: auto; font-size: 10px; line-height: 1.3; padding: 2px 5px; margin: 0 1px; border-radius: 5px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
     .event-span-bar.is-done { opacity: 0.55; text-decoration: line-through; }
     .cal-week-row.is-weekly .event-span-bar { font-size: 12px; padding: 5px 8px; }
+    .swipe-hint { text-align: center; font-size: 11px; color: var(--muted); padding: 5px 0; background: #f9fafb; border-top: 1px solid var(--border); }
 
     .list-wrap { display: flex; flex-direction: column; gap: 10px; }
     .list-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); border-left: 5px solid var(--primary); padding: 12px 14px; box-shadow: var(--shadow); cursor: pointer; }
@@ -125,20 +120,10 @@
     .site-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
     .site-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
 
-    /* アルバム（3列横並びの正方形サムネイル） */
     .album-date-group { margin-bottom: 16px; }
     .album-date-header { font-size: 13px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 4px 10px; border-radius: 8px; margin-bottom: 8px; display: inline-block; }
     .album-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .album-thumb {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      border-radius: 8px;
-      display: block;
-      cursor: zoom-in;
-      border: 1px solid var(--border);
-      background: #e5e7eb;
-    }
+    .album-thumb { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; display: block; cursor: zoom-in; border: 1px solid var(--border); background: #e5e7eb; }
 
     .drawing-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fafafa; }
     .drawing-info { min-width: 0; }
@@ -151,6 +136,7 @@
     .badge-done { background: var(--done-light); color: #166534; }
     .badge-carry { background: var(--warn-light); color: #92400e; }
     .badge-off { background: #fee2e2; color: #991b1b; }
+    .badge-weather { background: #fef9c3; color: #854d0e; }
 
     .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
     .report-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; cursor: zoom-in; border: 1px solid var(--border); }
@@ -195,42 +181,22 @@
     .free-text-wrap { margin-top: 8px; }
 
     .report-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .report-auto-info { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .report-card { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
     .report-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; gap: 8px; }
     .draft-status { font-size: 11px; color: var(--primary); font-weight: 600; margin-top: 3px; text-align: right; }
 
-    /* 全画面テキストエディタ（日報入力用） */
-    .fullscreen-editor {
-      position: fixed;
-      inset: 0;
-      background: var(--surface);
-      z-index: 180;
-      display: none;
-      flex-direction: column;
-      padding: 12px;
-    }
+    .fullscreen-editor { position: fixed; inset: 0; background: var(--surface); z-index: 180; display: none; flex-direction: column; padding: 12px; }
     .fullscreen-editor.open { display: flex; }
     .editor-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
-    .editor-title { font-size: 15px; font-weight: 700; }
-    .editor-textarea {
-      flex: 1;
-      width: 100%;
-      border: none;
-      outline: none;
-      resize: none;
-      font-size: 16px;
-      line-height: 1.7;
-      font-family: inherit;
-      padding: 12px 4px;
-      color: var(--text);
-    }
+    .editor-title { font-size: 14px; font-weight: 700; }
+    .editor-textarea { flex: 1; width: 100%; border: none; outline: none; resize: none; font-size: 16px; line-height: 1.7; font-family: inherit; padding: 12px 4px; color: var(--text); }
 
     .daily-popup-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 14px; }
     .daily-popup-footer { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
     .hide-today-label { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
     .hide-today-label input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
 
-    /* 拡大ポップアップ（写真＆キャプション） */
     .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.94); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 220; padding: 16px; gap: 10px; }
     .lightbox.open { display: flex; }
     .lightbox img { max-width: 100%; max-height: 82vh; border-radius: 6px; object-fit: contain; }
@@ -269,7 +235,7 @@
 <div id="mainContainer" class="container">
   <section class="today-board">
     <div class="board-title">
-      <span id="todayBoardHeading">本日の現場</span>
+      <span id="todayBoardHeading">本日の現場・イベント</span>
       <span id="todayBoardCount" class="badge">0件</span>
     </div>
     <div id="todayBoardGrid" class="board-grid"></div>
@@ -301,6 +267,7 @@
       <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
     </div>
     <div id="calGrid"></div>
+    <div class="swipe-hint">← 左右にフリックして月・週を移動 →</div>
   </div>
 
   <div id="listView" class="list-wrap hidden"></div>
@@ -353,10 +320,10 @@
     <form id="eventForm">
       <input type="hidden" id="evId" />
       <input type="hidden" id="evColor" value="#0284c7" />
-      <div class="form-group"><label>現場名・作業タイトル *</label><input id="evTitle" class="form-control" required placeholder="例：ちゅら 植栽工事" /></div>
+      <div class="form-group"><label>現場名・イベント名 *</label><input id="evTitle" class="form-control" required placeholder="例：ちゅら 植栽工事 / 年末年始休暇" /></div>
       <div class="form-row">
-        <div class="form-group"><label>着工日 *</label><input id="evStart" type="date" class="form-control" required /></div>
-        <div class="form-group"><label>完工日 *</label><input id="evEnd" type="date" class="form-control" required /></div>
+        <div class="form-group"><label>着工日・開始日 *</label><input id="evStart" type="date" class="form-control" required /></div>
+        <div class="form-group"><label>完工日・終了日 *</label><input id="evEnd" type="date" class="form-control" required /></div>
       </div>
       <div class="form-group">
         <label>休工日（日曜・GWなど休みの日をタップで選択）</label>
@@ -371,7 +338,7 @@
           <div id="offDayCalendar" class="offday-grid"></div>
         </div>
       </div>
-      <div class="form-group"><label>工事区分</label><select id="evCategory" class="form-control"></select></div>
+      <div class="form-group"><label>工事区分（イベントは工事一覧には非掲載）</label><select id="evCategory" class="form-control"></select></div>
       <div class="form-group"><label>表示カラー</label><div id="colorPalette" class="color-palette"></div></div>
       <div class="form-group">
         <label>担当職人・チーム（複数選択可）</label>
@@ -413,10 +380,21 @@
 
     <div class="report-section">
       <div style="font-weight:700; font-size:14px; margin-bottom:8px;">📸 現場写真・日報コメント</div>
+      <div class="report-auto-info">
+        <span>天気:</span>
+        <select id="repWeather" class="form-control" style="width:auto; padding:4px 8px; font-size:12px;">
+          <option value="取得中...">取得中...</option>
+          <option value="☀️ 晴れ">☀️ 晴れ</option>
+          <option value="⛅ 曇り">⛅ 曇り</option>
+          <option value="🌧️ 雨">🌧️ 雨</option>
+          <option value="❄️ 雪">❄️ 雪</option>
+        </select>
+        <span id="repWorkersAuto" class="badge badge-worker">職人: -</span>
+      </div>
       <form id="reportForm">
         <div class="form-group"><input id="repAuthor" class="form-control" placeholder="投稿者名（例：管理者・山口）" required /></div>
         <div class="form-group">
-          <textarea id="repComment" rows="3" class="form-control" readonly placeholder="ここをタップすると全画面で入力できます（入力のたびに自動保存）" style="cursor:text; background:#fff;"></textarea>
+          <textarea id="repComment" rows="3" class="form-control" readonly placeholder="ここをタップすると全画面で入力できます（音声入力＆自動保存対応）" style="cursor:text; background:#fff;"></textarea>
           <div id="draftStatus" class="draft-status"></div>
         </div>
         <div class="form-group">
@@ -430,18 +408,21 @@
   </div>
 </div>
 
-<!-- 全画面テキストエディタ -->
+<!-- 全画面テキストエディタ（音声入力付き） -->
 <div id="fullscreenEditor" class="fullscreen-editor">
   <div class="editor-header">
-    <div class="editor-title">日報コメント入力（自動保存中）</div>
-    <button id="closeEditorBtn" type="button" class="btn btn-primary btn-sm">完了</button>
+    <div class="editor-title">日報コメント入力</div>
+    <div style="display:flex; gap:6px;">
+      <button id="voiceInputBtn" type="button" class="btn btn-sm btn-mic">🎤 音声入力</button>
+      <button id="closeEditorBtn" type="button" class="btn btn-primary btn-sm">完了</button>
+    </div>
   </div>
-  <textarea id="editorTextarea" class="editor-textarea" placeholder="今日の進捗・気づいた点・明日の引継ぎなど自由に入力してください..."></textarea>
+  <textarea id="editorTextarea" class="editor-textarea" placeholder="今日の進捗・気づいた点・明日の引継ぎなどを入力、または「音声入力」ボタンを押して話してください..."></textarea>
 </div>
 
 <div id="dailyPopupModal" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-header"><div id="dailyPopupTitle" class="modal-title">本日の現場</div></div>
+    <div class="modal-header"><div id="dailyPopupTitle" class="modal-title">本日の現場・イベント</div></div>
     <div id="dailyPopupList" class="daily-popup-list"></div>
     <div class="daily-popup-footer">
       <label class="hide-today-label"><input type="checkbox" id="hideTodayCheckbox" /><span>本日は表示しない</span></label>
@@ -476,13 +457,14 @@
     { id: "chura", name: "ちゅら", color: "#0284c7" },
     { id: "paws", name: "パウズ", color: "#0f766e" },
     { id: "ruins", name: "ルインズ", color: "#7c3aed" },
-    { id: "exterior", name: "一般外構", color: "#16a34a" }
+    { id: "exterior", name: "一般外構", color: "#16a34a" },
+    { id: "event", name: "イベント", color: "#e11d48" }
   ];
   const COLOR_OPTIONS = [
     { color: "#0284c7", label: "ブルー" }, { color: "#0f766e", label: "ティール" },
     { color: "#16a34a", label: "グリーン" }, { color: "#7c3aed", label: "パープル" },
-    { color: "#d97706", label: "オレンジ" }, { color: "#dc2626", label: "レッド" },
-    { color: "#db2777", label: "ピンク" }, { color: "#4b5563", label: "グレー" }
+    { color: "#e11d48", label: "ローズ" }, { color: "#d97706", label: "オレンジ" },
+    { color: "#dc2626", label: "レッド" }, { color: "#4b5563", label: "グレー" }
   ];
   const WORKER_OPTIONS = ["山口", "滝本", "佐々木", "藤井", "小山さん", "サイヨウ設備さん", "釘虎さん", "フタミさん", "自由テキスト"];
   const FIXED_WORKERS = WORKER_OPTIONS.filter((w) => w !== "自由テキスト");
@@ -491,7 +473,8 @@
     view: "calendar", sitePageId: null, siteTab: "schedule", currentDate: new Date(),
     filterCategory: "all", filterWorker: "all", events: [], timelineReports: [],
     activeEventId: null, unsubscribeReports: null, unsubscribeSiteDrawings: null, unsubscribeSiteReports: null,
-    siteDrawings: [], siteReports: [], selectedOffDays: new Set(), popupShownThisLoad: false
+    siteDrawings: [], siteReports: [], selectedOffDays: new Set(), popupShownThisLoad: false,
+    weatherText: "☀️ 晴れ"
   };
 
   const el = (id) => document.getElementById(id);
@@ -506,14 +489,54 @@
   const offDaysOf = (ev) => Array.isArray(ev.offDays) ? ev.offDays : [];
   const isEventActiveOn = (ev, dStr) => ev.startDate <= dStr && ev.endDate >= dStr && !offDaysOf(ev).includes(dStr);
 
+  // 当日の天気自動取得（川越市付近・Open-Meteo無料API）
+  async function fetchTodayWeather() {
+    try {
+      const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=35.925&longitude=139.485&current=weather_code,temperature_2m&timezone=Asia%2FTokyo");
+      const json = await res.json();
+      const code = json?.current?.weather_code;
+      const temp = json?.current?.temperature_2m;
+      let label = "☀️ 晴れ";
+      if (code >= 71 && code <= 77) label = "❄️ 雪";
+      else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) label = "🌧️ 雨";
+      else if (code >= 1 && code <= 48) label = "⛅ 曇り";
+      state.weatherText = temp !== undefined ? `${label} (${Math.round(temp)}℃)` : label;
+      const sel = el("repWeather");
+      if (sel) {
+        const opt = Array.from(sel.options).find((o) => o.value === label);
+        if (opt) sel.value = label;
+        const firstOpt = sel.options[0];
+        firstOpt.value = state.weatherText;
+        firstOpt.textContent = `${state.weatherText}（自動取得）`;
+        sel.value = state.weatherText;
+      }
+    } catch {
+      const sel = el("repWeather");
+      if (sel && sel.options[0].value === "取得中...") sel.value = "☀️ 晴れ";
+    }
+  }
+
+  // 横フリック（スワイプ）で月・週を移動
+  let touchStartX = 0, touchStartY = 0;
+  const calWrap = el("calendarView");
+  calWrap.addEventListener("touchstart", (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+  calWrap.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) el("nextNavBtn").click();
+      else el("prevNavBtn").click();
+    }
+  }, { passive: true });
+
   // 下書き自動保存
   const draftKey = (evId) => `gt_draft_admin_${evId}`;
   function saveDraft() {
     if (!state.activeEventId) return;
-    localStorage.setItem(draftKey(state.activeEventId), JSON.stringify({
-      author: el("repAuthor").value,
-      comment: el("repComment").value
-    }));
+    localStorage.setItem(draftKey(state.activeEventId), JSON.stringify({ author: el("repAuthor").value, comment: el("repComment").value }));
     el("draftStatus").textContent = "下書きを自動保存しました";
   }
   function loadDraft(evId) {
@@ -528,108 +551,99 @@
   }
   el("repAuthor").oninput = saveDraft;
 
-  // 全画面テキストエディタ
+  // 全画面テキストエディタ＆音声入力
   el("repComment").onclick = () => {
     el("editorTextarea").value = el("repComment").value;
     el("fullscreenEditor").classList.add("open");
     setTimeout(() => el("editorTextarea").focus(), 50);
   };
-  el("editorTextarea").oninput = () => {
-    el("repComment").value = el("editorTextarea").value;
-    saveDraft();
-  };
+  el("editorTextarea").oninput = () => { el("repComment").value = el("editorTextarea").value; saveDraft(); };
   el("closeEditorBtn").onclick = () => {
+    stopVoice();
     el("repComment").value = el("editorTextarea").value;
     saveDraft();
     el("fullscreenEditor").classList.remove("open");
   };
 
-  function openLightbox(src, caption = "") {
-    el("lightboxImg").src = src;
-    el("lightboxCaption").textContent = caption;
-    el("lightbox").classList.add("open");
+  let recognition = null, isListening = false;
+  function stopVoice() {
+    if (recognition && isListening) { try { recognition.stop(); } catch {} }
+    isListening = false;
+    el("voiceInputBtn").classList.remove("listening");
+    el("voiceInputBtn").textContent = "🎤 音声入力";
   }
+  el("voiceInputBtn").onclick = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) { alert("このブラウザは音声入力に対応していません（Chromeをご利用ください）"); return; }
+    if (isListening) { stopVoice(); return; }
+    recognition = new SpeechRecognition();
+    recognition.lang = "ja-JP";
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      isListening = true;
+      el("voiceInputBtn").classList.add("listening");
+      el("voiceInputBtn").textContent = "⏹ 停止";
+    };
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+      }
+      if (transcript) {
+        const cur = el("editorTextarea").value;
+        el("editorTextarea").value = cur ? `${cur}${transcript}` : transcript;
+        el("repComment").value = el("editorTextarea").value;
+        saveDraft();
+      }
+    };
+    recognition.onerror = () => stopVoice();
+    recognition.onend = () => stopVoice();
+    recognition.start();
+  };
 
+  function openLightbox(src, caption = "") { el("lightboxImg").src = src; el("lightboxCaption").textContent = caption; el("lightbox").classList.add("open"); }
   function openDrawer() { el("drawerBackdrop").classList.add("open"); el("siteDrawer").classList.add("open"); }
   function closeDrawer() { el("drawerBackdrop").classList.remove("open"); el("siteDrawer").classList.remove("open"); }
-  el("openMenuBtn").onclick = openDrawer;
-  el("closeMenuBtn").onclick = closeDrawer;
-  el("drawerBackdrop").onclick = closeDrawer;
-  el("goHomeBtn").onclick = () => {
-    state.sitePageId = null;
-    el("mainContainer").classList.remove("hidden");
-    el("sitePageContainer").classList.add("hidden");
-    el("fabAddBtn").classList.remove("hidden");
-    renderDrawerSites();
-    closeDrawer();
-  };
+  el("openMenuBtn").onclick = openDrawer; el("closeMenuBtn").onclick = closeDrawer; el("drawerBackdrop").onclick = closeDrawer;
+  el("goHomeBtn").onclick = () => { state.sitePageId = null; el("mainContainer").classList.remove("hidden"); el("sitePageContainer").classList.add("hidden"); el("fabAddBtn").classList.remove("hidden"); renderDrawerSites(); closeDrawer(); };
   el("backToHomeBtn").onclick = el("goHomeBtn").onclick;
 
   function renderDrawerSites() {
     el("goHomeBtn").classList.toggle("active", !state.sitePageId);
     const wrap = el("drawerSitesList");
-    if (!state.events.length) { wrap.innerHTML = `<div class="empty">現場がありません</div>`; return; }
-    wrap.innerHTML = state.events.map((ev) => `<button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}">
-      <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(ev.title)}</span>
-      <span class="drawer-item-sub" style="color:${eventColor(ev)}">${catOf(ev.category).name}</span>
-    </button>`).join("");
+    const sitesOnly = state.events.filter((ev) => ev.category !== "event");
+    if (!sitesOnly.length) { wrap.innerHTML = `<div class="empty">現場がありません</div>`; return; }
+    wrap.innerHTML = sitesOnly.map((ev) => `<button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}"><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(ev.title)}</span><span class="drawer-item-sub" style="color:${eventColor(ev)}">${catOf(ev.category).name}</span></button>`).join("");
     wrap.querySelectorAll("[data-site]").forEach((btn) => { btn.onclick = () => { openSitePage(btn.dataset.site); closeDrawer(); }; });
   }
 
   function openSitePage(evId) {
     const ev = state.events.find((x) => x.id === evId); if (!ev) return;
-    state.sitePageId = evId;
-    el("mainContainer").classList.add("hidden");
-    el("sitePageContainer").classList.remove("hidden");
-    el("fabAddBtn").classList.add("hidden");
+    state.sitePageId = evId; el("mainContainer").classList.add("hidden"); el("sitePageContainer").classList.remove("hidden"); el("fabAddBtn").classList.add("hidden");
     renderDrawerSites(); renderSitePageHeader(ev); setSiteTab(state.siteTab || "schedule");
     if (state.unsubscribeSiteDrawings) state.unsubscribeSiteDrawings();
-    state.unsubscribeSiteDrawings = onSnapshot(query(collection(db, "events", evId, "drawings"), orderBy("createdAt", "desc")), (snap) => {
-      state.siteDrawings = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteDrawings();
-    });
+    state.unsubscribeSiteDrawings = onSnapshot(query(collection(db, "events", evId, "drawings"), orderBy("createdAt", "desc")), (snap) => { state.siteDrawings = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteDrawings(); });
     if (state.unsubscribeSiteReports) state.unsubscribeSiteReports();
-    state.unsubscribeSiteReports = onSnapshot(query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc")), (snap) => {
-      state.siteReports = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteAlbum();
-    });
+    state.unsubscribeSiteReports = onSnapshot(query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc")), (snap) => { state.siteReports = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderSiteAlbum(); });
   }
 
   function renderSitePageHeader(ev) {
     const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team), offs = offDaysOf(ev);
     el("sitePageTitle").textContent = ev.title;
     el("sitePageMeta").innerHTML = `<span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${ev.status === "done" ? `<span class="badge badge-done">✓ 完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}`;
-    el("siteSchedulePanel").innerHTML = `<div style="font-size:14px; line-height:1.9;">
-      <div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div>
-      <div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div>
-      <div><strong>担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>
-      ${ev.note ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}
-    </div>`;
+    el("siteSchedulePanel").innerHTML = `<div style="font-size:14px; line-height:1.9;"><div><strong>着工日:</strong> ${ev.startDate}</div><div><strong>完工日:</strong> ${ev.endDate}</div><div><strong>休工日:</strong> ${offs.length ? `<span class="badge badge-off">${offs.map((d) => d.slice(5)).join(", ")}</span>` : "なし"}</div><div><strong>担当職人:</strong> ${workers.length ? workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("") : "未設定"}</div>${ev.note ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.note)}</div>` : ""}</div>`;
   }
 
-  function setSiteTab(tab) {
-    state.siteTab = tab;
-    el("siteTabSchedule").classList.toggle("active", tab === "schedule");
-    el("siteTabDrawings").classList.toggle("active", tab === "drawings");
-    el("siteTabAlbum").classList.toggle("active", tab === "album");
-    el("siteSchedulePanel").classList.toggle("hidden", tab !== "schedule");
-    el("siteDrawingsPanel").classList.toggle("hidden", tab !== "drawings");
-    el("siteAlbumPanel").classList.toggle("hidden", tab !== "album");
-  }
-  el("siteTabSchedule").onclick = () => setSiteTab("schedule");
-  el("siteTabDrawings").onclick = () => setSiteTab("drawings");
-  el("siteTabAlbum").onclick = () => setSiteTab("album");
+  function setSiteTab(tab) { state.siteTab = tab; el("siteTabSchedule").classList.toggle("active", tab === "schedule"); el("siteTabDrawings").classList.toggle("active", tab === "drawings"); el("siteTabAlbum").classList.toggle("active", tab === "album"); el("siteSchedulePanel").classList.toggle("hidden", tab !== "schedule"); el("siteDrawingsPanel").classList.toggle("hidden", tab !== "drawings"); el("siteAlbumPanel").classList.toggle("hidden", tab !== "album"); }
+  el("siteTabSchedule").onclick = () => setSiteTab("schedule"); el("siteTabDrawings").onclick = () => setSiteTab("drawings"); el("siteTabAlbum").onclick = () => setSiteTab("album");
   el("siteEditBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.sitePageId); if (ev) openEventModal(ev); };
   el("siteOpenReportBtn").onclick = () => { if (state.sitePageId) openDetailModal(state.sitePageId); };
 
   function renderSiteDrawings() {
     const wrap = el("siteDrawingsList");
     if (!state.siteDrawings.length) { wrap.innerHTML = `<div class="empty">登録されているPDF図面はまだありません。</div>`; return; }
-    wrap.innerHTML = state.siteDrawings.map((d) => `<div class="drawing-card">
-      <div class="drawing-info"><div class="drawing-title">📄 ${esc(d.title)}</div><div class="drawing-meta">登録日: ${d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : ""}</div></div>
-      <div class="drawing-actions">
-        <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">開く</a>
-        <button type="button" class="btn btn-danger btn-sm" data-del-dw="${d.id}">削除</button>
-      </div>
-    </div>`).join("");
+    wrap.innerHTML = state.siteDrawings.map((d) => `<div class="drawing-card"><div class="drawing-info"><div class="drawing-title">📄 ${esc(d.title)}</div><div class="drawing-meta">登録日: ${d.createdAt?.toDate ? d.createdAt.toDate().toLocaleDateString("ja-JP") : ""}</div></div><div class="drawing-actions"><a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">開く</a><button type="button" class="btn btn-danger btn-sm" data-del-dw="${d.id}">削除</button></div></div>`).join("");
     wrap.querySelectorAll("[data-del-dw]").forEach((btn) => { btn.onclick = async () => { if (confirm("この図面リンクを削除しますか？")) await deleteDoc(doc(db, "events", state.sitePageId, "drawings", btn.dataset.delDw)); }; });
   }
   el("drawingForm").onsubmit = async (e) => {
@@ -639,25 +653,16 @@
   };
 
   function renderSiteAlbum() {
-    const wrap = el("siteAlbumList");
-    const groups = new Map();
+    const wrap = el("siteAlbumList"), groups = new Map();
     state.siteReports.forEach((r) => {
       const imgs = photosOf(r); if (!imgs.length) return;
-      const dt = r.createdAt?.toDate ? r.createdAt.toDate() : new Date();
-      const dateKey = fmtDate(dt);
+      const dt = r.createdAt?.toDate ? r.createdAt.toDate() : new Date(), dateKey = fmtDate(dt);
       if (!groups.has(dateKey)) groups.set(dateKey, []);
-      imgs.forEach((src) => groups.get(dateKey).push({ src, caption: `${r.author || "職人"}（${dt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}）${r.comment ? "\n" + r.comment : ""}` }));
+      imgs.forEach((src) => groups.get(dateKey).push({ src, caption: `${r.author || "職人"}（${dt.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })}）${r.weather ? " " + r.weather : ""}${r.comment ? "\n" + r.comment : ""}` }));
     });
     if (!groups.size) { wrap.innerHTML = `<div class="empty">まだ日報の写真がありません。写真が投稿されると日付ごとに3枚横並びで表示されます。</div>`; return; }
     const sortedDates = Array.from(groups.keys()).sort((a, b) => (a < b ? 1 : -1));
-    wrap.innerHTML = sortedDates.map((dateKey) => `
-      <div class="album-date-group">
-        <div class="album-date-header">${dateKey}</div>
-        <div class="album-grid-3">
-          ${groups.get(dateKey).map((item) => `<img class="album-thumb" src="${item.src}" data-cap="${esc(item.caption)}" alt="現場写真" />`).join("")}
-        </div>
-      </div>
-    `).join("");
+    wrap.innerHTML = sortedDates.map((dateKey) => `<div class="album-date-group"><div class="album-date-header">${dateKey}</div><div class="album-grid-3">${groups.get(dateKey).map((item) => `<img class="album-thumb" src="${item.src}" data-cap="${esc(item.caption)}" alt="現場写真" />`).join("")}</div></div>`).join("");
     wrap.querySelectorAll(".album-thumb").forEach((img) => { img.onclick = () => openLightbox(img.src, img.dataset.cap); });
   }
 
@@ -667,8 +672,8 @@
     if (state.popupShownThisLoad || !shouldShowDailyPopup()) return;
     state.popupShownThisLoad = true;
     const todayStr = fmtDate(new Date()), todays = state.events.filter((ev) => isEventActiveOn(ev, todayStr));
-    el("dailyPopupTitle").textContent = `本日の現場（${todayStr}）`;
-    el("dailyPopupList").innerHTML = !todays.length ? `<div class="empty">本日の稼働予定はありません。</div>` : todays.map((ev) => {
+    el("dailyPopupTitle").textContent = `本日の現場・イベント（${todayStr}）`;
+    el("dailyPopupList").innerHTML = !todays.length ? `<div class="empty">本日の予定はありません。</div>` : todays.map((ev) => {
       const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team);
       return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ""}${esc(ev.title)}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
     }).join("");
@@ -691,11 +696,7 @@
     let cells = ["日","月","火","水","木","金","土"].map((w) => `<div class="offday-wd">${w}</div>`).join("");
     for (let i = 0; i < startDt.getDay(); i++) cells += `<div class="offday-btn is-empty"></div>`;
     const cur = new Date(startDt); let safety = 0;
-    while (cur <= endDt && safety < 180) {
-      const dStr = fmtDate(cur);
-      cells += `<button type="button" class="offday-btn ${cur.getDay() === 0 ? "is-sun" : ""} ${state.selectedOffDays.has(dStr) ? "is-off" : ""}" data-off="${dStr}">${cur.getMonth() + 1}/${cur.getDate()}</button>`;
-      cur.setDate(cur.getDate() + 1); safety++;
-    }
+    while (cur <= endDt && safety < 180) { const dStr = fmtDate(cur); cells += `<button type="button" class="offday-btn ${cur.getDay() === 0 ? "is-sun" : ""} ${state.selectedOffDays.has(dStr) ? "is-off" : ""}" data-off="${dStr}">${cur.getMonth() + 1}/${cur.getDate()}</button>`; cur.setDate(cur.getDate() + 1); safety++; }
     wrap.innerHTML = cells; el("offDaysCount").textContent = `休み: ${state.selectedOffDays.size}日`;
     wrap.querySelectorAll("[data-off]").forEach((btn) => { btn.onclick = () => { const d = btn.dataset.off; if (state.selectedOffDays.has(d)) state.selectedOffDays.delete(d); else state.selectedOffDays.add(d); renderOffDayCalendar(); }; });
   }
@@ -744,12 +745,9 @@
         const img = new Image();
         img.onload = () => {
           let { width, height } = img;
-          if (width > maxSide || height > maxSide) {
-            if (width >= height) { height = Math.round((height * maxSide) / width); width = maxSide; } else { width = Math.round((width * maxSide) / height); height = maxSide; }
-          }
+          if (width > maxSide || height > maxSide) { if (width >= height) { height = Math.round((height * maxSide) / width); width = maxSide; } else { width = Math.round((width * maxSide) / height); height = maxSide; } }
           const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
-          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", quality));
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height); resolve(canvas.toDataURL("image/jpeg", quality));
         };
         img.onerror = reject; img.src = e.target.result;
       };
@@ -791,11 +789,11 @@
   function filteredEvents() { return state.events.filter((ev) => (state.filterCategory === "all" || ev.category === state.filterCategory) && (state.filterWorker === "all" || teamTokens(ev.team).includes(state.filterWorker))); }
 
   function renderTodayBoard() {
-    const todayStr = fmtDate(new Date()); el("todayBoardHeading").textContent = `本日の現場（${todayStr}）`;
+    const todayStr = fmtDate(new Date()); el("todayBoardHeading").textContent = `本日の現場・イベント（${todayStr}）`;
     const todays = filteredEvents().filter((ev) => isEventActiveOn(ev, todayStr));
     el("todayBoardCount").textContent = `${todays.length}件`;
     const grid = el("todayBoardGrid");
-    if (!todays.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:10px;">該当する本日の現場はありません。</div>`; return; }
+    if (!todays.length) { grid.innerHTML = `<div class="empty" style="grid-column:1/-1; padding:10px;">該当する本日の予定はありません。</div>`; return; }
     grid.innerHTML = todays.map((ev) => {
       const c = catOf(ev.category), color = eventColor(ev), workers = teamTokens(ev.team);
       return `<div class="board-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="board-card-title">${ev.status === "done" ? "✓ " : ev.status === "carryover" ? "→ " : ""}${esc(ev.title)}</div><div class="board-card-meta"><span class="badge" style="background:${color}; color:#fff;">${c.name}</span>${ev.status === "done" ? `<span class="badge badge-done">完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">引継ぎ</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
@@ -821,8 +819,7 @@
   }
   function renderWeekRowHtml(weekDates, monthIndex, isWeekly) {
     const todayStr = fmtDate(new Date()), segs = assignRows(buildWeekSegments(weekDates, filteredEvents()));
-    const maxRow = segs.reduce((m, s) => Math.max(m, s.row), 0);
-    const minHeight = isWeekly ? Math.max(150, 38 + maxRow * 30) : Math.max(78, 34 + maxRow * 20);
+    const maxRow = segs.reduce((m, s) => Math.max(m, s.row), 0), minHeight = isWeekly ? Math.max(150, 38 + maxRow * 30) : Math.max(78, 34 + maxRow * 20);
     const bgHtml = weekDates.map((dStr) => { const d = parseDate(dStr); return `<div class="cal-bg-cell ${monthIndex !== null && d.getMonth() !== monthIndex ? "other-month" : ""} ${dStr === todayStr ? "today" : ""}" data-date="${dStr}" style="min-height:${minHeight}px"><div class="day-num">${d.getDate()}</div></div>`; }).join("");
     const evHtml = segs.map((s) => {
       const color = eventColor(s.ev), isDone = s.ev.status === "done", prefix = isDone ? "✓ " : s.ev.status === "carryover" ? "→ " : "";
@@ -861,9 +858,10 @@
     else renderReportsTimeline();
   }
 
+  // 工事一覧（リスト）には「イベント」区分を表示しない
   function renderList() {
-    const wrap = el("listView"), list = filteredEvents();
-    if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている予定はありません。</div>`; return; }
+    const wrap = el("listView"), list = filteredEvents().filter((ev) => ev.category !== "event");
+    if (!list.length) { wrap.innerHTML = `<div class="empty">登録されている工事予定はありません。</div>`; return; }
     wrap.innerHTML = list.map((ev) => {
       const c = catOf(ev.category), color = eventColor(ev), offs = offDaysOf(ev), workers = teamTokens(ev.team);
       return `<div class="list-card ${ev.status === "done" ? "is-done" : ""}" style="border-left-color:${color}" data-ev="${ev.id}"><div class="list-meta"><span>${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</span><span>${c.name}</span></div><div class="list-title">${esc(ev.title)}</div><div>${ev.status === "done" ? `<span class="badge badge-done">✓ 工程完了</span>` : ""}${ev.status === "carryover" ? `<span class="badge badge-carry">→ 引継ぎ中</span>` : ""}${offs.length ? `<span class="badge badge-off">休み ${offs.length}日</span>` : ""}${workers.map((w) => `<span class="badge badge-worker">${esc(w)}</span>`).join("")}</div></div>`;
@@ -876,10 +874,14 @@
     if (!state.timelineReports.length) { wrap.innerHTML = `<div class="empty">まだ日報・写真の投稿はありません。</div>`; return; }
     wrap.innerHTML = state.timelineReports.map((r) => {
       const ev = state.events.find((e) => e.id === r.eventId), timeStr = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString("ja-JP") : "たった今", imgs = photosOf(r);
-      const cap = `${ev ? ev.title : "現場"} / ${r.author || "職人"}（${timeStr}）${r.comment ? "\n" + r.comment : ""}`;
+      const cap = `${ev ? ev.title : "現場"} / ${r.author || "職人"}（${timeStr}）${r.weather ? " " + r.weather : ""}${r.comment ? "\n" + r.comment : ""}`;
       return `<div class="list-card" style="border-left-color:${ev ? eventColor(ev) : '#0f766e'}" data-ev="${r.eventId}">
         <div class="list-meta"><strong>${esc(ev ? ev.title : "現場")}</strong><span>${timeStr}</span></div>
-        <div style="font-size:12px; color:#374151; margin-bottom:4px;">投稿者: <strong>${esc(r.author || "職人")}</strong></div>
+        <div style="font-size:12px; color:#374151; margin-bottom:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+          <span>投稿者: <strong>${esc(r.author || "職人")}</strong></span>
+          ${r.weather ? `<span class="badge badge-weather">${esc(r.weather)}</span>` : ""}
+          ${r.workers ? `<span class="badge badge-worker">${esc(r.workers)}</span>` : ""}
+        </div>
         ${r.comment ? `<div style="font-size:13px; white-space:pre-wrap;">${esc(r.comment)}</div>` : ""}
         ${imgs.length ? `<div class="photo-grid">${imgs.map((src) => `<img class="report-img" src="${src}" data-cap="${esc(cap)}" alt="現場写真" />`).join("")}</div>` : ""}
       </div>`;
@@ -927,19 +929,22 @@
     </div>`;
     el("toggleDoneBtn").textContent = ev.status === "done" ? "↺ 未完了に戻す" : "✓ 工程完了";
     el("toggleDoneBtn").className = ev.status === "done" ? "btn" : "btn btn-done";
+    el("repWorkersAuto").textContent = `職人: ${ev.team || "未設定"}`;
   }
 
   function openDetailModal(evId) {
     const ev = state.events.find((x) => x.id === evId); if (!ev) return;
-    state.activeEventId = evId; updateDetailContent(ev); loadDraft(evId); el("detailModal").classList.add("open");
+    state.activeEventId = evId; updateDetailContent(ev); loadDraft(evId);
+    if (!el("repAuthor").value && ev.team) el("repAuthor").value = ev.team;
+    el("detailModal").classList.add("open");
     if (state.unsubscribeReports) state.unsubscribeReports();
     state.unsubscribeReports = onSnapshot(query(collection(db, "events", evId, "reports"), orderBy("createdAt", "desc")), (snap) => {
       const list = el("reportsList");
       if (snap.empty) { list.innerHTML = `<div class="empty">まだ日報・写真はありません。</div>`; return; }
       list.innerHTML = snap.docs.map((d) => {
         const r = d.data(), timeStr = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString("ja-JP") : "たった今", imgs = photosOf(r);
-        const cap = `${r.author || "職人"}（${timeStr}）${r.comment ? "\n" + r.comment : ""}`;
-        return `<div class="report-card"><div class="report-head"><strong>${esc(r.author || "職人")}</strong><span>${timeStr}</span></div>${r.comment ? `<div style="font-size:13px; white-space:pre-wrap;">${esc(r.comment)}</div>` : ""}${imgs.length ? `<div class="photo-grid">${imgs.map((src) => `<img class="report-img" src="${src}" data-cap="${esc(cap)}" alt="現場写真" />`).join("")}</div>` : ""}</div>`;
+        const cap = `${r.author || "職人"}（${timeStr}）${r.weather ? " " + r.weather : ""}${r.comment ? "\n" + r.comment : ""}`;
+        return `<div class="report-card"><div class="report-head"><strong>${esc(r.author || "職人")}</strong><span>${timeStr}</span></div><div style="margin-bottom:4px;">${r.weather ? `<span class="badge badge-weather">${esc(r.weather)}</span>` : ""}${r.workers ? `<span class="badge badge-worker">${esc(r.workers)}</span>` : ""}</div>${r.comment ? `<div style="font-size:13px; white-space:pre-wrap;">${esc(r.comment)}</div>` : ""}${imgs.length ? `<div class="photo-grid">${imgs.map((src) => `<img class="report-img" src="${src}" data-cap="${esc(cap)}" alt="現場写真" />`).join("")}</div>` : ""}</div>`;
       }).join("");
       list.querySelectorAll(".report-img").forEach((img) => { img.onclick = () => openLightbox(img.src, img.dataset.cap); });
     });
@@ -950,22 +955,30 @@
     const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
     const nextStatus = ev.status === "done" ? "active" : "done";
     await setDoc(doc(db, "events", ev.id), { status: nextStatus, updatedAt: serverTimestamp() }, { merge: true });
-    if (nextStatus === "done") await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", comment: "【工程完了】この工程を完了として記録しました。", photos: [], createdAt: serverTimestamp() });
+    if (nextStatus === "done") await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", weather: el("repWeather").value, workers: ev.team || "", comment: "【工程完了】この工程を完了として記録しました。", photos: [], createdAt: serverTimestamp() });
   };
   el("carryOverBtn").onclick = async () => {
     const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return;
     const newEnd = addDays(ev.endDate, 1); if (!confirm(`完工日を ${newEnd} まで1日延長して「引継ぎ」にしますか？`)) return;
     await setDoc(doc(db, "events", ev.id), { endDate: newEnd, status: "carryover", updatedAt: serverTimestamp() }, { merge: true });
-    await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", comment: `【翌日引継ぎ】完工日を ${ev.endDate} → ${newEnd} に延長しました。`, photos: [], createdAt: serverTimestamp() });
+    await addDoc(collection(db, "events", ev.id, "reports"), { author: el("repAuthor").value.trim() || "管理者", weather: el("repWeather").value, workers: ev.team || "", comment: `【翌日引継ぎ】完工日を ${ev.endDate} → ${newEnd} に延長しました。`, photos: [], createdAt: serverTimestamp() });
   };
   el("editFromDetailBtn").onclick = () => { const ev = state.events.find((x) => x.id === state.activeEventId); if (!ev) return; el("detailModal").classList.remove("open"); openEventModal(ev); };
   el("reportForm").onsubmit = async (e) => {
     e.preventDefault(); if (!state.activeEventId) return;
+    const ev = state.events.find((x) => x.id === state.activeEventId);
     const btn = el("repSubmitBtn"); btn.disabled = true; btn.textContent = "送信中...";
     try {
       const files = Array.from(el("repPhoto").files || []).slice(0, 5), photos = [];
       for (const file of files) photos.push(await compressImage(file, 860, 0.58));
-      await addDoc(collection(db, "events", state.activeEventId, "reports"), { author: el("repAuthor").value.trim(), comment: el("repComment").value.trim(), photos, createdAt: serverTimestamp() });
+      await addDoc(collection(db, "events", state.activeEventId, "reports"), {
+        author: el("repAuthor").value.trim(),
+        weather: el("repWeather").value,
+        workers: ev?.team || "",
+        comment: el("repComment").value.trim(),
+        photos,
+        createdAt: serverTimestamp()
+      });
       localStorage.removeItem(draftKey(state.activeEventId));
       el("repComment").value = ""; el("repPhoto").value = ""; el("draftStatus").textContent = "送信しました";
     } catch (err) { alert("投稿に失敗しました: " + err.message); }
@@ -981,7 +994,7 @@
   document.querySelectorAll("[data-close]").forEach((btn) => { btn.onclick = () => el(btn.dataset.close).classList.remove("open"); });
   el("lightbox").onclick = () => el("lightbox").classList.remove("open");
 
-  initCategories(); initColorPalette(); initWorkerMultiSelect(); subscribeEvents(); subscribeTimelineReports();
+  initCategories(); initColorPalette(); initWorkerMultiSelect(); fetchTodayWeather(); subscribeEvents(); subscribeTimelineReports();
 </script>
 </body>
 </html>
