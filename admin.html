@@ -29,7 +29,7 @@
 
     header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; padding: 7px 10px; }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; max-width: 1100px; margin: 0 auto; }
-    .brand { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; color: var(--primary); white-space: nowrap; }
+    .brand { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; color: var(--primary); white-space: nowrap; cursor: pointer; }
     .header-right { display: flex; align-items: center; gap: 6px; }
     .role-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #1f2937; color: #fff; white-space: nowrap; }
     .sync-badge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: #dcfce7; color: #166534; white-space: nowrap; }
@@ -810,16 +810,61 @@
   el("goHomeBtn").onclick = () => { state.sitePageId = null; el("mainContainer").classList.remove("hidden"); el("sitePageContainer").classList.add("hidden"); el("fabAddBtn").classList.remove("hidden"); renderDrawerSites(); closeDrawer(); };
   el("backToHomeBtn").onclick = el("goHomeBtn").onclick;
 
+  // 大工事（工事区分）ごとにグループ化して現場ページ一覧を表示
   function renderDrawerSites() {
     el("goHomeBtn").classList.toggle("active", !state.sitePageId);
     const activeWrap = el("drawerSitesList"), archWrap = el("drawerArchivedSitesList");
     const sitesOnly = state.events.filter((ev) => ev.category !== "event");
+
+    const buildGroupedHtml = (list, emptyText) => {
+      if (!list.length) return `<div class="empty" style="padding:6px;">${emptyText}</div>`;
+      const groups = new Map();
+      list.forEach((ev) => {
+        const key = ev.category || "other";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(ev);
+      });
+
+      const orderedCatIds = [
+        ...state.categories.map((c) => c.id).filter((id) => groups.has(id)),
+        ...Array.from(groups.keys()).filter((id) => !state.categories.some((c) => c.id === id))
+      ];
+
+      return orderedCatIds.map((catId) => {
+        const cat = catOf(catId);
+        const items = groups.get(catId) || [];
+        const color = cat.color || "#0f766e";
+        const buttons = items.map((ev) => `
+          <button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}" style="margin-left:6px; width:calc(100% - 6px);">
+            <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(eventDisplayTitle(ev))}</span>
+            <span class="drawer-item-sub">${ev.startDate ? ev.startDate.slice(5).replace("-", "/") : ""}〜</span>
+          </button>
+        `).join("");
+
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 6px; margin-bottom:4px; border-left:4px solid ${color}; background:#f9fafb; border-radius:4px;">
+              <span>${esc(cat.name)}</span>
+              <span style="font-size:10px; color:var(--muted); margin-left:auto;">${items.length}件</span>
+            </div>
+            ${buttons}
+          </div>
+        `;
+      }).join("");
+    };
+
     const activeSites = sitesOnly.filter((ev) => !isCatArchived(ev.category));
     const archSites = sitesOnly.filter((ev) => isCatArchived(ev.category));
-    const mkBtn = (ev) => `<button type="button" class="drawer-item ${state.sitePageId === ev.id ? "active" : ""}" data-site="${ev.id}"><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(ev.title)}</span><span class="drawer-item-sub">${esc(catOf(ev.category).name)}</span></button>`;
-    activeWrap.innerHTML = activeSites.length ? activeSites.map(mkBtn).join("") : `<div class="empty" style="padding:6px;">稼働中の現場はありません</div>`;
-    archWrap.innerHTML = archSites.length ? archSites.map(mkBtn).join("") : `<div class="empty" style="padding:6px;">完工済み区分の現場はありません</div>`;
-    document.querySelectorAll("[data-site]").forEach((btn) => { btn.onclick = () => { openSitePage(btn.dataset.site); closeDrawer(); }; });
+
+    activeWrap.innerHTML = buildGroupedHtml(activeSites, "稼働中の現場はありません");
+    archWrap.innerHTML = buildGroupedHtml(archSites, "完工済み区分の現場はありません");
+
+    document.querySelectorAll("[data-site]").forEach((btn) => {
+      btn.onclick = () => {
+        openSitePage(btn.dataset.site);
+        closeDrawer();
+      };
+    });
   }
 
   function openSitePage(evId) {
@@ -1101,7 +1146,7 @@
     const makeBar = (s) => {
       const color = eventColor(s.ev), fg = textColorFor(color), titleText = eventDisplayTitle(s.ev);
       const label = isWeekly && s.ev.category !== "event" && s.ev.team ? `${titleText} (${s.ev.team})` : titleText;
-      return `<div class="event-span-bar" style="grid-column:${s.startCol} /${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
+      return `<div class="event-span-bar" style="grid-column:${s.startCol} / ${s.endCol}; grid-row:${s.row}; background:${color}; color:${fg};" data-ev="${s.ev.id}" title="${esc(titleText)}">${esc(label)}</div>`;
     };
 
     return `<div class="cal-week-row ${isWeekly ? "is-weekly" : ""}">
@@ -1272,7 +1317,8 @@
     if (isEv) {
       el("detailBody").innerHTML = `<div style="font-size:13px; color:#374151; line-height:1.7;">
         <div><strong>期間:</strong> ${ev.startDate === ev.endDate ? ev.startDate : `${ev.startDate} 〜 ${ev.endDate}`}</div>
-        <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span></div>${ev.eventDetail ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : `<div style="margin-top:8px; color:var(--muted);">詳細メモは未登録です。</div>`}
+        <div><strong>区分:</strong> <span class="badge" style="background:${color}; color:${textColorFor(color)};">${esc(c.name)}</span></div>
+        ${ev.eventDetail ? `<div style="margin-top:8px; padding:10px; background:#f3f4f6; border-radius:8px; white-space:pre-wrap;">${esc(ev.eventDetail)}</div>` : `<div style="margin-top:8px; color:var(--muted);">詳細メモは未登録です。</div>`}
       </div>`;
       return;
     }
@@ -1347,6 +1393,18 @@
     render();
   };
   el("todayBtn").onclick = () => { state.currentDate = new Date(); render(); };
+
+  // 左上の GLAMTERRACE ロゴを押すと月間・今日のページへ戻る
+  document.querySelector(".brand").onclick = () => {
+    state.sitePageId = null;
+    el("mainContainer").classList.remove("hidden");
+    el("sitePageContainer").classList.add("hidden");
+    el("fabAddBtn").classList.remove("hidden");
+    state.currentDate = new Date();
+    setTab("calendar");
+    renderDrawerSites();
+  };
+
   el("fabAddBtn").onclick = () => openEventModal();
   document.querySelectorAll("[data-close]").forEach((btn) => { btn.onclick = () => el(btn.dataset.close).classList.remove("open"); });
   el("lightbox").onclick = () => el("lightbox").classList.remove("open");
